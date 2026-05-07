@@ -14,14 +14,4 @@ actual class AuthConfig : AuthConfigDefaults() {
      */
     var defaultExternalAuthAction: ExternalAuthAction = ExternalAuthAction.DEFAULT
 
-    /**
-     * App scheme used for OAuth and magic link handling.
-      */
-    @Suppress("DEPRECATION")
-    var appScheme: String?
-        get() = scheme
-        set(value) {
-            scheme = value
-        }
-
 }
