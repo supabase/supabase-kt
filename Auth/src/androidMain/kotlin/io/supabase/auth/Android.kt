@@ -9,22 +9,6 @@ import io.supabase.auth.url.handledUrlParameterError
 import io.supabase.auth.user.UserSession
 import kotlinx.coroutines.launch
 
-internal fun openUrl(uri: Uri, action: ExternalAuthAction) {
-    when(action) {
-        ExternalAuthAction.ExternalBrowser -> {
-            val browserIntent = Intent(Intent.ACTION_VIEW, uri)
-            browserIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            applicationContext().startActivity(browserIntent)
-        }
-        is ExternalAuthAction.CustomTabs -> {
-            val intent = CustomTabsIntent.Builder().apply(action.intentBuilder).build()
-            intent.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            intent.intent.apply(action.intentModifier)
-            intent.launchUrl(applicationContext(), uri)
-        }
-    }
-}
-
 //TODO: Add context receiver 'Activity'
 /**
  * Handle deeplinks for authentication.
@@ -38,12 +22,17 @@ fun SupabaseClient.handleDeeplinks(
     intent: Intent,
     onSessionSuccess: (UserSession) -> Unit = {},
     onError: (Throwable) -> Unit = {}
+) = intent.data?.let { auth.handleDeeplinks(it, onSessionSuccess, onError) }
+
+internal fun Auth.handleDeeplinks(
+    data: Uri,
+    onSessionSuccess: (UserSession) -> Unit = {},
+    onError: (Throwable) -> Unit = {}
 ) {
-    val data = intent.data ?: return
     val scheme = data.scheme ?: return
     val host = data.host ?: return
-    if(scheme != auth.config.scheme || host != auth.config.host) return
-    when(this.auth.config.flowType) {
+    if(scheme != config.scheme || host != config.host) return
+    when(config.flowType) {
         FlowType.IMPLICIT -> {
             if(auth.handledUrlParameterError { data.getQueryParameter(it) }) {
                 return
@@ -54,14 +43,14 @@ fun SupabaseClient.handleDeeplinks(
             }
         }
         FlowType.PKCE -> {
-            if(auth.handledUrlParameterError { data.getQueryParameter(it) }) {
+            if(handledUrlParameterError { data.getQueryParameter(it) }) {
                 return
             }
             val code = data.getQueryParameter("code") ?: return
-            (auth as AuthImpl).authScope.launch {
+            authScope.launch {
                 try {
-                    this@handleDeeplinks.auth.exchangeCodeForSession(code)
-                    onSessionSuccess(this@handleDeeplinks.auth.currentSessionOrNull() ?: error("No session available"))
+                    exchangeCodeForSession(code)
+                    onSessionSuccess(currentSessionOrNull() ?: error("No session available"))
                 } catch (e: Throwable) {
                     onError(e)
                 }
