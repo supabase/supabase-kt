@@ -20,10 +20,20 @@ import kotlin.time.Duration.Companion.seconds
  */
 expect class AuthConfig() : AuthConfigDefaults
 
+interface NativeAuthConfig {
+
+    suspend fun setupNativePlatform(auth: Auth)
+
+    fun defaultRedirectUrl(auth: Auth): String?
+
+}
+
 /**
  * The default values for the [AuthConfig]
  */
 open class AuthConfigDefaults : MainConfig(), AuthDependentPluginConfig, CustomSerializationConfig {
+
+    var nativeAuthConfig: NativeAuthConfig? = null
 
     /**
      * The duration after which [Auth] should retry refreshing a session, when it failed due to network issues
@@ -80,22 +90,6 @@ open class AuthConfigDefaults : MainConfig(), AuthDependentPluginConfig, CustomS
     override var serializer: SupabaseSerializer? = null
 
     /**
-     * The deeplink scheme used for the implicit and PKCE flow. When null, deeplinks won't be used as redirect urls
-     *
-     * **Note:** Deeplinks are only used as redirect urls on Android and Apple platforms. Other platforms will use their own default redirect url.
-     */
-    @Deprecated("No longer necessary on Android, on iOS use `appScheme`.")
-    var scheme: String? = null
-
-    /**
-     * The deeplink host used for the implicit and PKCE flow. When null, deeplinks won't be used as redirect urls
-     *
-     * **Note:** Deeplinks are only used as redirect urls on Android and Apple platforms. Other platforms will use their own default redirect url.
-     */
-    @Deprecated("No longer necessary")
-    var host: String? = null
-
-    /**
      * The default redirect url used for authentication. When null, a platform specific default redirect url will be used.
      *
      * On Android and Apple platforms, the default redirect url is the deeplink.
@@ -112,12 +106,6 @@ open class AuthConfigDefaults : MainConfig(), AuthDependentPluginConfig, CustomS
      * Currently only supported on Android, iOS and tvOS.
      */
     var enableLifecycleCallbacks: Boolean = true
-
-    /**
-     * The URL launcher used to open OAuth links in the system browser.
-     */
-    @SupabaseExperimental
-    var urlLauncher: UrlLauncher = UrlLauncher.DEFAULT
 
     /**
      * Whether to automatically set up the current platform. For testing.
@@ -166,52 +154,4 @@ enum class FlowType {
      * Note: OTP's via a link and sign up verification links are not supported on desktop. Replace your email template to send the token instead.
      */
     PKCE
-}
-
-/**
- * The deeplink used for the implicit and PKCE flow. Throws an [IllegalArgumentException], if either the scheme or host is not set
- */
-@Suppress("unused", "DEPRECATION")
-val AuthConfig.deepLink: String
-    get() {
-        val scheme = scheme ?: noDeeplinkError("scheme")
-        return "${scheme}://${host ?: ""}"
-    }
-
-/**
- * The deeplink used for the implicit and PKCE flow. Returns null, if either the scheme or host is not set
- */
-@Suppress("DEPRECATION")
-val AuthConfig.deepLinkOrNull: String?
-    get() {
-        val scheme = scheme ?: return null
-        return "${scheme}://${host ?: ""}"
-    }
-
-/**
- * Applies minimal settings to the [AuthConfig]. This is useful for server side applications, where you don't need to store the session or code verifier.
- * @param alwaysAutoRefresh Whether to always automatically refresh the session, when it expires
- * @param autoLoadFromStorage Whether to automatically load the session from [sessionManager], when [Auth] is initialized
- * @param autoSaveToStorage Whether to automatically save the session to [sessionManager], when the session changes
- * @param sessionManager The session manager used to store/load the session.
- * @param codeVerifierCache The cache used to store/load the code verifier for the [FlowType.PKCE] flow.
- * @param enableLifecycleCallbacks Whether to stop auto-refresh on focus loss, and resume it on focus again. Currently only supported on Android, iOS and tvOS.
- * @see AuthConfigDefaults
- */
-@Deprecated("Use the new minimalConfig function instead", ReplaceWith("minimalConfig()"))
-@Suppress("LongParameterList", "unused")
-fun AuthConfigDefaults.minimalSettings(
-    alwaysAutoRefresh: Boolean = false,
-    autoLoadFromStorage: Boolean = false,
-    autoSaveToStorage: Boolean = false,
-    sessionManager: SessionManager? = MemorySessionManager(),
-    codeVerifierCache: CodeVerifierCache? = MemoryCodeVerifierCache(),
-    enableLifecycleCallbacks: Boolean = false
-) {
-    this.alwaysAutoRefresh = alwaysAutoRefresh
-    this.autoLoadFromStorage = autoLoadFromStorage
-    this.autoSaveToStorage = autoSaveToStorage
-    this.sessionManager = sessionManager
-    this.codeVerifierCache = codeVerifierCache
-    this.enableLifecycleCallbacks = enableLifecycleCallbacks
 }
