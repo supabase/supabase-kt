@@ -1,17 +1,3 @@
-<<<<<<<< HEAD:Auth/src/webMain/kotlin/io/supabase/auth/setupPlatform.kt
-package io.supabase.auth
-
-import io.supabase.annotations.SupabaseInternal
-import io.supabase.auth.status.SessionSource
-import io.supabase.auth.url.UrlValidationResult
-import io.supabase.auth.url.consumeHashParameters
-import io.supabase.auth.url.consumeUrlParameter
-import io.supabase.auth.url.handledUrlParameterError
-import io.supabase.auth.url.validateHash
-import io.supabase.auth.user.UserSession
-import io.supabase.logging.d
-import io.supabase.logging.w
-========
 package io.github.jan.supabase.auth.native.native
 
 import io.github.jan.supabase.auth.Auth
@@ -27,7 +13,6 @@ import io.github.jan.supabase.auth.tryToGetUser
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.logging.d
 import io.github.jan.supabase.logging.w
->>>>>>>> cd0f04c (add new auth methods):AuthNative/src/webMain/kotlin/io/github/jan/supabase/auth/native/PlatformSetup.web.kt
 import io.ktor.util.PlatformUtils.IS_BROWSER
 import org.w3c.dom.url.URL
 
@@ -112,17 +97,17 @@ private suspend fun Auth.handleHashSession(session: UserSession) {
 }
 
 internal actual suspend fun Auth.setupNativePlatform() {
-    if(IS_BROWSER && !config.disableUrlChecking && config.browserBridge != null) {
+    if(IS_BROWSER && !config.platformConfig().disableUrlChecking && config.platformConfig().browserBridge != null) {
         when(config.flowType) {
             FlowType.PKCE -> {
                 logger.d { "Using PCKE flow type, checking for PCKE code..." }
-                val code = checkForPKCECode(config.browserBridge!!) ?: return initDone()
+                val code = checkForPKCECode(config.platformConfig().browserBridge!!) ?: return initDone()
                 handlePKCECode(code)
             }
             FlowType.IMPLICIT -> {
                 logger.d { "Using IMPLICIT flow type, checking for hash..." }
-                if (checkForQueryError(config.browserBridge!!)) return initDone()
-                val sessionInHash = checkForHash(config.browserBridge!!) ?: return initDone()
+                if (checkForQueryError(config.platformConfig().browserBridge!!)) return initDone()
+                val sessionInHash = checkForHash(config.platformConfig().browserBridge!!) ?: return initDone()
                 handleHashSession(sessionInHash)
             }
         }

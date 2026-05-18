@@ -1,23 +1,12 @@
-<<<<<<<< HEAD:Auth/src/androidMain/kotlin/io/supabase/auth/Android.kt
-package io.supabase.auth
-========
-package io.github.jan.supabase.auth.oauth
->>>>>>>> b7c6d76 (more work):AuthNative/src/androidMain/kotlin/io/github/jan/supabase/auth/oauth/DeeplinkHandler.kt
+package io.github.jan.supabase.auth.native.native.deeplinks
 
 import android.net.Uri
-<<<<<<<< HEAD:Auth/src/androidMain/kotlin/io/supabase/auth/Android.kt
-import androidx.browser.customtabs.CustomTabsIntent
-import io.supabase.SupabaseClient
-import io.supabase.annotations.SupabaseInternal
-import io.supabase.auth.url.handledUrlParameterError
-import io.supabase.auth.user.UserSession
-========
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.auth.deeplinks.AuthFlowManager
+import io.github.jan.supabase.auth.native.url.handledUrlParameterError
 import io.github.jan.supabase.auth.parseFragmentAndImportSession
-import io.github.jan.supabase.auth.url.handledUrlParameterError
 import io.github.jan.supabase.auth.user.UserSession
->>>>>>>> b7c6d76 (more work):AuthNative/src/androidMain/kotlin/io/github/jan/supabase/auth/oauth/DeeplinkHandler.kt
 import kotlinx.coroutines.launch
 
 internal fun Auth.listenForDeeplinks() {

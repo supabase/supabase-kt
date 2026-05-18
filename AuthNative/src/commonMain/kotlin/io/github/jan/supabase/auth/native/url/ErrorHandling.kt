@@ -1,8 +1,4 @@
-<<<<<<<< HEAD:Auth/src/commonMain/kotlin/io/supabase/auth/url/ErrorHandling.kt
-package io.supabase.auth.url
-========
 package io.github.jan.supabase.auth.native.native.url
->>>>>>>> cd0f04c (add new auth methods):AuthNative/src/commonMain/kotlin/io/github/jan/supabase/auth/native/url/ErrorHandling.kt
 
 import io.supabase.auth.Auth
 import io.supabase.auth.event.AuthEvent

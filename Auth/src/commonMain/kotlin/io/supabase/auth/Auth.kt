@@ -1,39 +1,36 @@
 package io.supabase.auth
 
-import io.supabase.SupabaseClient
-import io.supabase.annotations.SupabaseExperimental
-import io.supabase.annotations.SupabaseInternal
-import io.supabase.auth.admin.AdminApi
-import io.supabase.auth.api.ResolveAccessToken
-import io.supabase.auth.event.AuthEvent
-import io.supabase.auth.exception.AuthRestException
-import io.supabase.auth.exception.AuthWeakPasswordException
-import io.supabase.auth.exception.InvalidJwtException
-import io.supabase.auth.exception.TokenExpiredException
-import io.supabase.auth.jwt.ClaimsRequestBuilder
-import io.supabase.auth.jwt.ClaimsResponse
-import io.supabase.auth.mfa.MfaApi
-import io.supabase.auth.passkey.AuthPasskeyApi
-import io.supabase.auth.oauth.OAuthApi
-import io.supabase.auth.providers.AuthProvider
-import io.supabase.auth.providers.ExternalAuthConfigDefaults
-import io.supabase.auth.providers.Google
-import io.supabase.auth.providers.IDTokenProvider
-import io.supabase.auth.providers.OAuthProvider
-import io.supabase.auth.providers.builtin.Email
-import io.supabase.auth.providers.builtin.IDToken
-import io.supabase.auth.providers.builtin.Phone
-import io.supabase.auth.providers.builtin.SSO
-import io.supabase.auth.status.SessionSource
-import io.supabase.auth.status.SessionStatus
-import io.supabase.auth.user.UserInfo
-import io.supabase.auth.user.UserSession
-import io.supabase.auth.user.UserUpdateBuilder
-import io.supabase.exceptions.HttpRequestException
-import io.supabase.exceptions.RestException
-import io.supabase.plugins.CustomSerializationPlugin
-import io.supabase.plugins.MainPlugin
-import io.supabase.plugins.SupabasePluginProvider
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.annotations.SupabaseExperimental
+import io.github.jan.supabase.annotations.SupabaseInternal
+import io.github.jan.supabase.auth.admin.AdminApi
+import io.github.jan.supabase.auth.api.ResolveAccessToken
+import io.github.jan.supabase.auth.event.AuthEvent
+import io.github.jan.supabase.auth.exception.AuthRestException
+import io.github.jan.supabase.auth.exception.InvalidJwtException
+import io.github.jan.supabase.auth.exception.TokenExpiredException
+import io.github.jan.supabase.auth.jwt.ClaimsRequestBuilder
+import io.github.jan.supabase.auth.jwt.ClaimsResponse
+import io.github.jan.supabase.auth.mfa.MfaApi
+import io.github.jan.supabase.auth.providers.Email
+import io.github.jan.supabase.auth.providers.EmailSignInOtpConfig
+import io.github.jan.supabase.auth.providers.EmailSignUpConfig
+import io.github.jan.supabase.auth.providers.LoginIdentifier
+import io.github.jan.supabase.auth.providers.Phone
+import io.github.jan.supabase.auth.providers.PhoneSignInOtpConfig
+import io.github.jan.supabase.auth.providers.PhoneSignUpConfig
+import io.github.jan.supabase.auth.providers.SignInPasswordConfig
+import io.github.jan.supabase.auth.status.SessionSource
+import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.user.UserInfo
+import io.github.jan.supabase.auth.user.UserSession
+import io.github.jan.supabase.auth.user.UserUpdateBuilder
+import io.github.jan.supabase.exceptions.HttpRequestException
+import io.github.jan.supabase.exceptions.RestException
+import io.github.jan.supabase.network.SupabaseApi
+import io.github.jan.supabase.plugins.CustomSerializationPlugin
+import io.github.jan.supabase.plugins.MainPlugin
+import io.github.jan.supabase.plugins.SupabasePluginProvider
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharedFlow
@@ -114,6 +111,8 @@ interface Auth : MainPlugin<AuthConfig>, CustomSerializationPlugin {
      */
     @SupabaseInternal
     val authScope: CoroutineScope
+
+    val userApi: SupabaseApi
 
     suspend fun signUp(
         identifier: Email,
@@ -435,7 +434,7 @@ interface Auth : MainPlugin<AuthConfig>, CustomSerializationPlugin {
      *
      * For linking identities it would be "user/identities/authorize"
      */
-    fun getOAuthUrl(provider: OAuthProvider, redirectUrl: String? = defaultRedirectUrl(), url: String = "authorize", additionalConfig: OAuthConfig.() -> Unit = {}): String
+    fun getOAuthUrl(provider: OAuthProvider, url: String = "authorize", additionalConfig: OAuthConfig.() -> Unit = {}): String
 
     /**
      * Stops auto-refreshing the current session

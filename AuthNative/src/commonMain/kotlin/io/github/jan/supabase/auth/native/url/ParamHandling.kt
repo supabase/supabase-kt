@@ -1,10 +1,6 @@
-<<<<<<<< HEAD:Auth/src/commonMain/kotlin/io/supabase/auth/url/ParamHandling.kt
-package io.supabase.auth.url
-========
-package io.github.jan.supabase.auth.native.native.url
->>>>>>>> cd0f04c (add new auth methods):AuthNative/src/commonMain/kotlin/io/github/jan/supabase/auth/native/url/ParamHandling.kt
+package io.github.jan.supabase.auth.native.url
 
-import io.supabase.buildUrl
+import io.github.jan.supabase.buildUrl
 
 internal fun consumeUrlParameter(parameters: List<String>, url: String): String {
     return buildUrl(url) {

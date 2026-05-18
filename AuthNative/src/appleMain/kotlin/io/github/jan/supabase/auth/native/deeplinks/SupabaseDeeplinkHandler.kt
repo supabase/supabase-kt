@@ -1,21 +1,12 @@
-<<<<<<<< HEAD:Auth/src/appleMain/kotlin/io/supabase/auth/SupabaseDeeplinkHandler.kt
-package io.supabase.auth
-
-import io.supabase.SupabaseClient
-import io.supabase.auth.url.handledUrlParameterError
-import io.supabase.auth.user.UserSession
-import io.supabase.logging.d
-========
 package io.github.jan.supabase.auth.native.native.deeplinks
 
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.native.AuthFlowManager
 import io.github.jan.supabase.auth.native.url.handledUrlParameterError
-import io.github.jan.supabase.auth.parseFragmentAndImportSession
+import io.github.jan.supabase.auth.native.url.parseFragmentAndImportSession
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.logging.d
->>>>>>>> cd0f04c (add new auth methods):AuthNative/src/appleMain/kotlin/io/github/jan/supabase/auth/native/deeplinks/SupabaseDeeplinkHandler.kt
 import kotlinx.coroutines.launch
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLComponents

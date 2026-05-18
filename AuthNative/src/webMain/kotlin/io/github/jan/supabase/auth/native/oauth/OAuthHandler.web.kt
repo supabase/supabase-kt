@@ -1,10 +1,6 @@
-<<<<<<<< HEAD:Auth/src/webMain/kotlin/io/supabase/auth/Utils.wasmJs.kt
-package io.supabase.auth
-========
-package io.github.jan.supabase.auth.native.native.oauth
->>>>>>>> cd0f04c (add new auth methods):AuthNative/src/webMain/kotlin/io/github/jan/supabase/auth/native/oauth/OAuthHandler.web.kt
+package io.github.jan.supabase.auth.native.oauth
 
-import io.supabase.SupabaseClient
+import io.github.jan.supabase.SupabaseClient
 import io.ktor.util.PlatformUtils.IS_BROWSER
 import kotlinx.browser.window
 

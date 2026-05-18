@@ -1,13 +1,9 @@
-<<<<<<<< HEAD:Auth/src/desktopMain/kotlin/io/supabase/auth/server/HttpCallbackServer.kt
-package io.supabase.auth.server
-========
-package io.github.jan.supabase.auth.native.native.oauth.server
->>>>>>>> cd0f04c (add new auth methods):AuthNative/src/desktopMain/kotlin/io/github/jan/supabase/auth/native/oauth/server/HttpCallbackServer.kt
+package io.github.jan.supabase.auth.native.oauth.server
 
-import io.supabase.auth.Auth
-import io.supabase.auth.AuthImpl
-import io.supabase.auth.user.UserSession
-import io.supabase.logging.d
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.AuthImpl
+import io.github.jan.supabase.auth.user.UserSession
+import io.github.jan.supabase.logging.d
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall

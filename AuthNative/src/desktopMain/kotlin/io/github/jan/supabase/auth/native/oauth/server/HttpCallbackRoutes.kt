@@ -1,18 +1,9 @@
-<<<<<<<< HEAD:Auth/src/desktopMain/kotlin/io/supabase/auth/server/HttpCallbackRoutes.kt
-package io.supabase.auth.server
-
-import io.supabase.auth.Auth
-import io.supabase.auth.url.handledUrlParameterError
-import io.supabase.auth.user.UserSession
-import io.supabase.logging.d
-========
-package io.github.jan.supabase.auth.native.native.oauth.server
+package io.github.jan.supabase.auth.native.oauth.server
 
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.native.url.handledUrlParameterError
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.logging.d
->>>>>>>> cd0f04c (add new auth methods):AuthNative/src/desktopMain/kotlin/io/github/jan/supabase/auth/native/oauth/server/HttpCallbackRoutes.kt
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respondText

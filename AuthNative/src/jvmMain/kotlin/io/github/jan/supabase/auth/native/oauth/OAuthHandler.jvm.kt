@@ -1,10 +1,6 @@
-<<<<<<<< HEAD:Auth/src/jvmMain/kotlin/io/supabase/auth/Utils.jvm.kt
-package io.supabase.auth
-========
-package io.github.jan.supabase.auth.native.native.oauth
->>>>>>>> cd0f04c (add new auth methods):AuthNative/src/jvmMain/kotlin/io/github/jan/supabase/auth/native/oauth/OAuthHandler.jvm.kt
+package io.github.jan.supabase.auth.native.oauth
 
-import io.supabase.SupabaseClient
+import io.github.jan.supabase.SupabaseClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.awt.Desktop
