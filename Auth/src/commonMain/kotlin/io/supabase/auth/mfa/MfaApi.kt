@@ -1,14 +1,14 @@
-package io.supabase.auth.mfa
+package io.github.jan.supabase.auth.mfa
 
-import io.supabase.auth.Auth
-import io.supabase.auth.api.AuthenticatedSupabaseApi
-import io.supabase.auth.jwt.JWTUtils
-import io.supabase.auth.providers.builtin.Phone
-import io.supabase.auth.status.SessionStatus
-import io.supabase.auth.user.UserMfaFactor
-import io.supabase.auth.user.UserSession
-import io.supabase.putJsonObject
-import io.supabase.safeBody
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.api.AuthenticatedSupabaseApi
+import io.github.jan.supabase.auth.jwt.JWTUtils
+import io.github.jan.supabase.auth.providers.Phone
+import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.user.UserMfaFactor
+import io.github.jan.supabase.auth.user.UserSession
+import io.github.jan.supabase.putJsonObject
+import io.github.jan.supabase.safeBody
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject

@@ -849,7 +849,7 @@ class AuthRequestTest {
     }
 
     @Test
-    fun testRetrieveUser() {
+    fun testGetUser() {
         runTest {
             val expectedJWT = "token"
             client = createMockedSupabaseClient(configuration = configuration) {
@@ -860,7 +860,7 @@ class AuthRequestTest {
                     sampleUserObject()
                 )
             }.awaitInit()
-            val user = client.auth.retrieveUser(expectedJWT)
+            val user = client.auth.getUser(expectedJWT)
             assertNotNull(user, "User should not be null")
         }
     }
