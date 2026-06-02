@@ -1,18 +1,18 @@
-import io.supabase.SupabaseClient
-import io.supabase.SupabaseClientBuilder
-import io.supabase.auth.Auth
-import io.supabase.auth.auth
-import io.supabase.auth.exception.AuthErrorCode
-import io.supabase.auth.exception.AuthRestException
-import io.supabase.auth.exception.AuthSessionMissingException
-import io.supabase.auth.exception.AuthWeakPasswordException
-import io.supabase.auth.minimalConfig
-import io.supabase.auth.providers.builtin.Email
-import io.supabase.exceptions.BadRequestRestException
-import io.supabase.exceptions.UnauthorizedRestException
-import io.supabase.exceptions.UnknownRestException
-import io.supabase.testing.createMockedSupabaseClient
-import io.supabase.testing.respondJson
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.SupabaseClientBuilder
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.exception.AuthErrorCode
+import io.github.jan.supabase.auth.exception.AuthRestException
+import io.github.jan.supabase.auth.exception.AuthSessionMissingException
+import io.github.jan.supabase.auth.exception.AuthWeakPasswordException
+import io.github.jan.supabase.auth.minimalConfig
+import io.github.jan.supabase.auth.providers.Email
+import io.github.jan.supabase.exceptions.BadRequestRestException
+import io.github.jan.supabase.exceptions.UnauthorizedRestException
+import io.github.jan.supabase.exceptions.UnknownRestException
+import io.github.jan.supabase.testing.createMockedSupabaseClient
+import io.github.jan.supabase.testing.respondJson
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
@@ -56,7 +56,7 @@ class AuthRestExceptionTest {
                 }
             )
             val exception = assertFailsWith<AuthRestException> {
-                client.signUp()
+                client.auth.signUp(Email("example@email.com"), "password")
             }
             assertEquals("error_code", exception.error)
             assertEquals("error_message", exception.errorDescription)
@@ -85,7 +85,7 @@ class AuthRestExceptionTest {
                 }
             )
             val exception = assertFailsWith<AuthWeakPasswordException> {
-                client.signUp()
+                client.auth.signUp(Email("example@email.com"), "password")
             }
             assertEquals("weak_password", exception.error)
             assertEquals("error_message", exception.errorDescription)
@@ -108,7 +108,7 @@ class AuthRestExceptionTest {
                 }
             )
             val exception = assertFails {
-                client.signUp()
+                client.auth.signUp(Email("example@email.com"), "password")
             }
             assertIsNot<AuthRestException>(exception)
             assertIs<BadRequestRestException>(exception)
