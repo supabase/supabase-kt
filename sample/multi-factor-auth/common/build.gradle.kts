@@ -42,6 +42,7 @@ kotlin {
                 api(compose.material3)
                 api(compose.materialIconsExtended)
                 api(libs.supabase.released.auth)
+                addModules(SupabaseModule.AUTH_NATIVE)
                 api(libs.koin.core)
             }
         }

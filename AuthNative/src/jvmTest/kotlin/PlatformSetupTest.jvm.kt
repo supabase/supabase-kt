@@ -1,15 +1,17 @@
-import io.supabase.auth.setupPlatform
-import io.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.native.setupNativePlatform
+import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
 import kotlin.test.assertIs
 
 class PlatformSetupTest {
 
-    @kotlin.test.Test
+    @Test
     fun testPlatformSetupTestNoAutoLoad() = runTest {
-        val auth = createMinimalAuthClient(autoSetup = false) {
-            it.setupPlatform()
+        createMinimalAuthClient(autoSetup = false) {
+            it.setupNativePlatform()
             assertIs<SessionStatus.NotAuthenticated>(it.sessionStatus.value)
         }
     }
+
 }
