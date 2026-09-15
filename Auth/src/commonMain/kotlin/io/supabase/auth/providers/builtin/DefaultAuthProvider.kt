@@ -74,9 +74,11 @@ sealed interface DefaultAuthProvider<C, R> : AuthProvider<C, R> {
         val body = encodeCredentials(config)
         val gotrue = supabaseClient.auth as AuthImpl
         var codeChallenge: String? = null
+        var flowId: String? = null
         if(gotrue.config.flowType == FlowType.PKCE) {
             val codeVerifier = generateCodeVerifier()
-            gotrue.codeVerifierCache.saveCodeVerifier(codeVerifier)
+            flowId = generatePKCEFlowId()
+            gotrue.codeVerifierCache.storePKCEVerifier(flowId, codeVerifier)
             codeChallenge = generateCodeChallenge(codeVerifier)
         }
         val url = when (this) {
@@ -84,27 +86,34 @@ sealed interface DefaultAuthProvider<C, R> : AuthProvider<C, R> {
             Phone -> "signup"
             IDToken -> "token?grant_type=id_token"
         }
-        val response = gotrue.publicApi.postJson(url, buildJsonObject {
-            putJsonObject(body)
-            if (codeChallenge != null) {
-                putCodeChallenge(codeChallenge)
+        try {
+            val response = gotrue.publicApi.postJson(url, buildJsonObject {
+                putJsonObject(body)
+                if (codeChallenge != null) {
+                    putCodeChallenge(codeChallenge)
+                }
+            }) {
+                redirectUrl?.let { redirectTo(gotrue.appendFlowIdIfEnabled(it, flowId?.encodeURLPath())) }
             }
-        }) {
-            redirectUrl?.let { redirectTo(it) }
-        }
-        val json = response.safeBody<JsonObject>()
-        if (json.containsKey("access_token")) {
-            runCatching {
-                val userSession = supabaseJson.decodeFromJsonElement<UserSession>(json)
-                onSuccess(userSession)
-                val userJson = json["user"]?.jsonObject ?: buildJsonObject { }
-                return decodeResult(userJson)
-            }.onFailure { exception ->
-                supabaseClient.auth.logger.w(exception) { "Failed to decode user info" }
-                return null
+            gotrue.codeVerifierCache.removePKCEVerifier(flowId)
+            val json = response.safeBody<JsonObject>()
+            if (json.containsKey("access_token")) {
+                gotrue.codeVerifierCache.removePKCEVerifier(flowId) // then there should be no need for PKCE since we have a session
+                runCatching {
+                    val userSession = supabaseJson.decodeFromJsonElement<UserSession>(json)
+                    onSuccess(userSession)
+                    val userJson = json["user"]?.jsonObject ?: buildJsonObject { }
+                    return decodeResult(userJson)
+                }.onFailure { exception ->
+                    supabaseClient.auth.logger.w(exception) { "Failed to decode user info" }
+                    return null
+                }
             }
+            return decodeResult(json)
+        } catch(e: RestException) {
+            gotrue.codeVerifierCache.removePKCEVerifier(flowId)
+            throw e
         }
-        return decodeResult(json)
     }
 
     @SupabaseInternal

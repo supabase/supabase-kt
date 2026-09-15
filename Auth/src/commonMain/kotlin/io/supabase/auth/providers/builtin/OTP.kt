@@ -83,9 +83,11 @@ data object OTP: AuthProvider<OTP.Config, Unit> {
 
         val body = buildOtpRequestBody(otpConfig)
         var codeChallenge: String? = null
+        var flowId: String? = null
         if (supabaseClient.auth.config.flowType == FlowType.PKCE) {
             val codeVerifier = generateCodeVerifier()
-            supabaseClient.auth.codeVerifierCache.saveCodeVerifier(codeVerifier)
+            flowId = generatePKCEFlowId()
+            supabaseClient.auth.codeVerifierCache.storePKCEVerifier(flowId, codeVerifier)
             codeChallenge = generateCodeChallenge(codeVerifier)
         }
         (supabaseClient.auth as AuthImpl).publicApi.postJson("otp", buildJsonObject {
@@ -96,7 +98,7 @@ data object OTP: AuthProvider<OTP.Config, Unit> {
             }
             otpConfig.captchaToken?.let { putCaptchaToken(it) }
         }) {
-            redirectUrl?.let { url.parameters.append("redirect_to", it) }
+            redirectUrl?.let { url.parameters.append("redirect_to", supabaseClient.auth.appendFlowIdIfEnabled(it, flowId)) }
         }
     }
 
