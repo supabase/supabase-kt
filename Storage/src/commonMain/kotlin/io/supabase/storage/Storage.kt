@@ -97,7 +97,9 @@ interface Storage : MainPlugin<Storage.Config>, CustomSerializationPlugin {
      * @param builder the builder for the bucket
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
-     * @throws HttpRequestException on network related issues     */
+     * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [id] contains a `.` or `..` segment
+     */
     suspend fun updateBucket(id: String, builder: BucketBuilder.() -> Unit = {})
 
     /**
@@ -111,30 +113,40 @@ interface Storage : MainPlugin<Storage.Config>, CustomSerializationPlugin {
      * Retrieves a bucket by its [bucketId]
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
-     * @throws HttpRequestException on network related issues     */
+     * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [bucketId] contains a `.` or `..` segment
+     */
     suspend fun getBucket(bucketId: String): Bucket?
 
     /**
      * Empties a bucket by its [bucketId]
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
-     * @throws HttpRequestException on network related issues     */
+     * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [bucketId] contains a `.` or `..` segment
+     */
     suspend fun emptyBucket(bucketId: String)
 
     /**
      * Deletes a bucket by its [bucketId]
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
-     * @throws HttpRequestException on network related issues     */
+     * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [bucketId] contains a `.` or `..` segment
+     */
     suspend fun deleteBucket(bucketId: String)
 
     /**
      * Builder function for interacting with a bucket with the given [bucketId]
+     *
+     * Calls on the returned [BucketApi] throw an [IllegalArgumentException] if [bucketId] contains a `.` or `..` segment.
      */
     operator fun get(bucketId: String): BucketApi
 
     /**
      * Builder function for interacting with a bucket with the given [bucketId]
+     *
+     * Calls on the returned [BucketApi] throw an [IllegalArgumentException] if [bucketId] contains a `.` or `..` segment.
      */
     fun from(bucketId: String): BucketApi = get(bucketId)
 
@@ -154,6 +166,7 @@ interface Storage : MainPlugin<Storage.Config>, CustomSerializationPlugin {
      *
      * @param id The unique identifier of the bucket you would like to purge from cache.
      * @param options Optional purge cache options.
+     * @throws IllegalArgumentException if [id] contains a `.` or `..` segment
      */
     suspend fun purgeBucketCache(
         id: String,

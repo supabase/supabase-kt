@@ -55,6 +55,7 @@ interface StorageAnalyticsClient {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [name] contains a `.` or `..` segment
      */
     suspend fun deleteBucket(name: String): String
 
