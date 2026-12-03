@@ -5,6 +5,7 @@ import io.supabase.exceptions.HttpRequestException
 import io.supabase.safeBody
 import io.supabase.storage.StorageListFilter
 import io.supabase.storage.StorageRestException
+import io.supabase.storage.storagePath
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -54,6 +55,7 @@ interface StorageAnalyticsClient {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [name] contains a `.` or `..` segment
      */
     suspend fun deleteBucket(name: String): String
 
@@ -82,7 +84,7 @@ internal class StorageAnalyticsClientImpl(
     }
 
     override suspend fun deleteBucket(name: String): String {
-        return api.delete("bucket/$name").safeBody<JsonObject>()["message"]?.jsonPrimitive?.contentOrNull ?: error("Failed to delete bucket")
+        return api.delete("bucket/${storagePath(name)}").safeBody<JsonObject>()["message"]?.jsonPrimitive?.contentOrNull ?: error("Failed to delete bucket")
     }
 
     override suspend fun getIcebergClientConfiguration(): IcebergClientConfiguration {
