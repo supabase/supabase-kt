@@ -6,7 +6,7 @@
 > With version `4.0.0-alpha-1`, the library is moved to its new namespace and maven coordinates:
 > [io.supabase.supabase-kt](https://central.sonatype.com/artifact/io.supabase/supabase-kt)
 > 
-> Check out the [migration guide](https://github.com/orgs/supabase/discussions/52063) to see how you can migrate from `3.x` to `4.0.0-alpha-1`.
+> Check out the [migration guide](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md) to see how you can migrate from `3.x` to `4.0.0-alpha-1`.
 > 
 
 # supabase-kt
