@@ -55,7 +55,7 @@ internal data object RestRequestExecutor : RequestExecutor {
                 lastException = e
                 if (attempt < retryCount && e.statusCode in RETRYABLE_STATUS_CODES) {
                     delay(getRetryDelay(attempt))
-                } else if(e.code == "PGRST116" && request.acceptHeader is AcceptHeader.Single && (request.acceptHeader as AcceptHeader.Single).maybe && e.matchedZeroRows()) {
+                } else if(e.isNoRowsForMaybeSingle(request)) {
                     return PostgrestResult("", e.response.headers, postgrest)
                 } else {
                     throw e
@@ -76,7 +76,8 @@ internal data object RestRequestExecutor : RequestExecutor {
      * PostgREST uses `PGRST116` both when zero rows and when more than one row match a single-object request.
      * Only the zero-row case should become `null` for `maybeSingle()`; unknown `details` are treated as not zero.
      */
-    private fun PostgrestRestException.matchedZeroRows(): Boolean {
+    private fun PostgrestRestException.isNoRowsForMaybeSingle(request: PostgrestRequestBuilder): Boolean {
+        if (code != "PGRST116" || (request.acceptHeader as? AcceptHeader.Single)?.maybe != true) return false
         val text = (details as? JsonPrimitive)?.contentOrNull ?: return false
         return ROW_COUNT_REGEX.find(text)?.groupValues?.get(1)?.toIntOrNull() == 0
     }
