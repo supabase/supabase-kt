@@ -1,6 +1,6 @@
-import io.github.jan.supabase.auth.native.setupNativePlatform
-import io.github.jan.supabase.auth.setupPlatform
-import io.github.jan.supabase.auth.status.SessionStatus
+import io.supabase.auth.native.setupNativePlatform
+import io.supabase.auth.setupPlatform
+import io.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.test.runTest
 import kotlin.test.assertIs
 

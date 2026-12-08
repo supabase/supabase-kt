@@ -1,4 +1,4 @@
-package io.github.jan.supabase.auth.exception
+package io.supabase.auth.exception
 
 /**
  * Thrown when there was no PKCE code verifier found in storage e.g. when providing a flow id, but the corresponding code verifier was evicted.

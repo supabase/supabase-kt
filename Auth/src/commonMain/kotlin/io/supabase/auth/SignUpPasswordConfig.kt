@@ -1,8 +1,8 @@
-package io.github.jan.supabase.auth
+package io.supabase.auth
 
-import io.github.jan.supabase.auth.providers.LoginIdentifier
-import io.github.jan.supabase.auth.providers.Phone
-import io.github.jan.supabase.auth.providers.builtin.putCaptchaToken
+import io.supabase.auth.providers.LoginIdentifier
+import io.supabase.auth.providers.Phone
+import io.supabase.auth.providers.builtin.putCaptchaToken
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject

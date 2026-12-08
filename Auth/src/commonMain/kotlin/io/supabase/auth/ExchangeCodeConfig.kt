@@ -1,4 +1,4 @@
-package io.github.jan.supabase.auth
+package io.supabase.auth
 
 /**
  * Config for [Auth.exchangeCodeForSession]

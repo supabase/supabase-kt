@@ -1,4 +1,4 @@
-import io.github.jan.supabase.auth.native.url.consumeUrlParameter
+import io.supabase.auth.native.url.consumeUrlParameter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

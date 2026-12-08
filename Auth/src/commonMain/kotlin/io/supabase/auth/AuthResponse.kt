@@ -1,7 +1,7 @@
-package io.github.jan.supabase.auth
+package io.supabase.auth
 
-import io.github.jan.supabase.auth.user.UserInfo
-import io.github.jan.supabase.auth.user.UserSession
+import io.supabase.auth.user.UserInfo
+import io.supabase.auth.user.UserSession
 
 data class AuthResponse(
     val user: UserInfo? = null,

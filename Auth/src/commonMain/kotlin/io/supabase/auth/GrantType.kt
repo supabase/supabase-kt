@@ -1,4 +1,4 @@
-package io.github.jan.supabase.auth
+package io.supabase.auth
 
 internal object GrantType {
     const val PASSWORD = "password"

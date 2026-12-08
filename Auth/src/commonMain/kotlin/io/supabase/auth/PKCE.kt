@@ -2,7 +2,7 @@
 package io.supabase.auth
 
 import dev.whyoleg.cryptography.random.CryptographyRandom
-import io.github.jan.supabase.buildUrl
+import io.supabase.buildUrl
 import okio.ByteString.Companion.toByteString
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi

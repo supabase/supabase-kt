@@ -1,8 +1,8 @@
 package io.github.jan.supabase.auth
 
 import io.github.jan.supabase.annotations.SupabaseInternal
-import io.github.jan.supabase.auth.status.SessionStatus
-import io.github.jan.supabase.logging.e
+import io.supabase.auth.status.SessionStatus
+import io.supabase.logging.e
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 

@@ -1,6 +1,6 @@
-package io.github.jan.supabase.auth
+package io.supabase.auth
 
-import io.github.jan.supabase.encodeToJsonElement
+import io.supabase.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 
 /**

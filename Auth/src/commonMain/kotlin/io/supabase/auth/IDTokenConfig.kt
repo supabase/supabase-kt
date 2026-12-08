@@ -1,6 +1,6 @@
-package io.github.jan.supabase.auth
+package io.supabase.auth
 
-import io.github.jan.supabase.auth.providers.builtin.CaptchaTokenSerializer
+import io.supabase.auth.providers.builtin.CaptchaTokenSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

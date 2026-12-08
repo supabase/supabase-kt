@@ -1,4 +1,4 @@
-package io.github.jan.supabase.auth.providers
+package io.supabase.auth.providers
 
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.put

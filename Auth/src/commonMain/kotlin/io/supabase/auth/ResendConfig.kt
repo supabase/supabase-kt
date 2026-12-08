@@ -1,4 +1,4 @@
-package io.github.jan.supabase.auth
+package io.supabase.auth
 
 /**
  * Base config for [Auth.resend]
