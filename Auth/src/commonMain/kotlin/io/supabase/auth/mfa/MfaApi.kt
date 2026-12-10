@@ -3,7 +3,7 @@ package io.supabase.auth.mfa
 import io.supabase.auth.Auth
 import io.supabase.auth.api.AuthenticatedSupabaseApi
 import io.supabase.auth.jwt.JWTUtils
-import io.supabase.auth.providers.builtin.Phone
+import io.supabase.auth.providers.Phone
 import io.supabase.auth.status.SessionStatus
 import io.supabase.auth.user.UserMfaFactor
 import io.supabase.auth.user.UserSession
@@ -183,7 +183,7 @@ internal class MfaApiImpl(
 
 
     override suspend fun retrieveFactorsForCurrentUser(): List<UserMfaFactor> {
-        return auth.retrieveUserForCurrentSession().factors
+        return auth.getUser().factors
     }
 
 }

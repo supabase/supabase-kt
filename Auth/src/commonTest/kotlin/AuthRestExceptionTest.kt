@@ -7,7 +7,7 @@ import io.supabase.auth.exception.AuthRestException
 import io.supabase.auth.exception.AuthSessionMissingException
 import io.supabase.auth.exception.AuthWeakPasswordException
 import io.supabase.auth.minimalConfig
-import io.supabase.auth.providers.builtin.Email
+import io.supabase.auth.providers.Email
 import io.supabase.exceptions.BadRequestRestException
 import io.supabase.exceptions.UnauthorizedRestException
 import io.supabase.exceptions.UnknownRestException
@@ -56,7 +56,7 @@ class AuthRestExceptionTest {
                 }
             )
             val exception = assertFailsWith<AuthRestException> {
-                client.signUp()
+                client.auth.signUp(Email("example@email.com"), "password")
             }
             assertEquals("error_code", exception.error)
             assertEquals("error_message", exception.errorDescription)
@@ -85,7 +85,7 @@ class AuthRestExceptionTest {
                 }
             )
             val exception = assertFailsWith<AuthWeakPasswordException> {
-                client.signUp()
+                client.auth.signUp(Email("example@email.com"), "password")
             }
             assertEquals("weak_password", exception.error)
             assertEquals("error_message", exception.errorDescription)
@@ -108,7 +108,7 @@ class AuthRestExceptionTest {
                 }
             )
             val exception = assertFails {
-                client.signUp()
+                client.auth.signUp(Email("example@email.com"), "password")
             }
             assertIsNot<AuthRestException>(exception)
             assertIs<BadRequestRestException>(exception)
@@ -246,10 +246,7 @@ class AuthRestExceptionTest {
         }
     )
 
-    private suspend fun SupabaseClient.signUp() = auth.signUpWith(Email) {
-        email = "example@email.com"
-        password = "password"
-    }
+    private suspend fun SupabaseClient.signUp() = auth.signUp(Email("example@email.com"), "password")
 
     @AfterTest
     fun cleanup() {
