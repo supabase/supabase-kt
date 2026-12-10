@@ -3,10 +3,10 @@ package io.supabase.auth.native.external
 import io.supabase.auth.Auth
 import io.supabase.auth.DefaultOAuthConfig
 import io.supabase.auth.OAuthConfig
-import io.supabase.auth.OAuthProvider
 import io.supabase.safeBody
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpMethod
+import io.supabase.auth.providers.OAuthProvider
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive

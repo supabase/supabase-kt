@@ -1,7 +1,7 @@
 package io.supabase.auth.native.external.apple
 
 import io.supabase.auth.Auth
-import io.supabase.auth.OAuthProviders
+import io.supabase.auth.providers.OAuthProviders
 import io.supabase.auth.native.external.signInWithOAuth
 import io.supabase.auth.user.UserSession
 

@@ -48,6 +48,12 @@ kotlin {
                 withJs()
                 withMacos()
             }
+            group("apple") {
+                group("uikit") {
+                    withIos()
+                    withTvos()
+                }
+            }
         }
     }
     allTargets()

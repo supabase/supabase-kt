@@ -1,5 +1,9 @@
 import com.russhwolf.settings.MapSettings
+import io.supabase.auth.PKCEConstants
 import io.supabase.auth.SettingsCodeVerifierCache
+import io.supabase.auth.pkceLegacyKey
+import io.supabase.auth.pkceVerifierSlotKey
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

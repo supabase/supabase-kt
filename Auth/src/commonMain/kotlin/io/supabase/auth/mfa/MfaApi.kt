@@ -183,7 +183,7 @@ internal class MfaApiImpl(
 
 
     override suspend fun retrieveFactorsForCurrentUser(): List<UserMfaFactor> {
-        return auth.retrieveUserForCurrentSession().factors
+        return auth.getUser().factors
     }
 
 }

@@ -1,5 +1,6 @@
 package io.supabase.auth
 
+import io.supabase.auth.providers.IDTokenProvider
 import io.supabase.auth.providers.builtin.CaptchaTokenSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

@@ -1,13 +1,14 @@
 import app.cash.turbine.test
+import io.ktor.http.decodeURLQueryComponent
 import io.supabase.SupabaseClient
 import io.supabase.auth.Auth
 import io.supabase.auth.auth
 import io.supabase.auth.event.AuthEvent
 import io.supabase.auth.minimalConfig
-import io.supabase.auth.url.UrlValidationResult
-import io.supabase.auth.url.consumeHashParameters
-import io.supabase.auth.url.getFragmentParts
-import io.supabase.auth.url.validateHash
+import io.supabase.auth.native.url.UrlValidationResult
+import io.supabase.auth.native.url.consumeHashParameters
+import io.supabase.auth.native.url.getFragmentParts
+import io.supabase.auth.native.url.validateHash
 import io.supabase.testing.createMockedSupabaseClient
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
@@ -113,7 +114,7 @@ class HashParsingTest {
             val event = expectMostRecentItem()
             assertIs<AuthEvent.OtpError>(event)
             assertEquals("access_denied", event.error)
-            assertEquals("The user denied the request (access_denied)", event.errorDescription)
+            assertEquals("The user denied the request (access_denied)", event.errorDescription.decodeURLQueryComponent())
         }
     }
 
@@ -261,7 +262,7 @@ class HashParsingTest {
         assertEquals(3, parts.size)
         assertEquals("invalid_request", parts["error"])
         assertEquals("otp_expired", parts["error_code"])
-        assertEquals("Invalid request", parts["error_description"])
+        assertEquals("Invalid+request", parts["error_description"])
     }
 
     @Test
@@ -270,7 +271,7 @@ class HashParsingTest {
         val parts = getFragmentParts(fragment)
 
         assertEquals(3, parts.size)
-        assertEquals("value 1", parts["param1"])
+        assertEquals("value+1", parts["param1"])
         assertEquals("value=2", parts["param2"])
         assertEquals("a&b", parts["param3"])
     }

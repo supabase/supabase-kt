@@ -55,7 +55,8 @@ kotlin {
                 api(libs.supabase.released.auth)
                 api(libs.supabase.released.postgrest)
                 api(libs.supabase.released.realtime)
-                //          api(libs.compose.auth.ui)
+                api(libs.compose.auth)
+                api(libs.compose.auth.ui)
                 api(libs.koin.core)
             }
         }

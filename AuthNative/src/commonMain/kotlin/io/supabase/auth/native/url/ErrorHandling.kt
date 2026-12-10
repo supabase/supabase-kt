@@ -1,11 +1,13 @@
-package io.supabase.auth.native.native.url
+package io.supabase.auth.native.url
 
+import io.supabase.annotations.SupabaseInternal
 import io.supabase.auth.Auth
 import io.supabase.auth.event.AuthEvent
 import io.supabase.auth.status.SessionStatus
 import io.supabase.logging.d
 
-@SupabaseInternal internal fun checkForUrlParameterError(parameters: (String) -> String?): AuthEvent.OtpError? {
+@SupabaseInternal
+internal fun checkForUrlParameterError(parameters: (String) -> String?): AuthEvent.OtpError? {
     val error = parameters("error")
     val errorCode = parameters("error_code")
     val errorDescription = parameters("error_description")

@@ -1,5 +1,6 @@
 package io.supabase.auth.native.url
 
+import io.ktor.http.decodeURLQueryComponent
 import io.supabase.auth.Auth
 import io.supabase.auth.user.UserSession
 import io.supabase.buildUrl
@@ -61,14 +62,17 @@ internal fun Auth.validateHash(hash: String): UrlValidationResult {
 }
 
 internal fun getFragmentParts(fragment: String): Map<String, String> {
-    val pairs = fragment.split("&")
-    if(pairs.isEmpty()) return emptyMap()
-    return pairs.mapNotNull {
-        val keyAndValue = it.split("=")
-        keyAndValue.getOrNull(0)?.let { key ->
-            keyAndValue.getOrNull(1)?.let { value ->
-                key to value
-            }
+    if(fragment.isEmpty()) return emptyMap()
+    return fragment.split("&").mapNotNull { pair ->
+        if(pair.isEmpty()) return@mapNotNull null
+        val separator = pair.indexOf('=')
+        val key = if(separator >= 0) pair.substring(0, separator) else pair
+        val value = if(separator >= 0) pair.substring(separator + 1) else ""
+        if(key.isEmpty()) return@mapNotNull null
+        try {
+            key.decodeURLQueryComponent() to value.decodeURLQueryComponent()
+        } catch(_: IllegalArgumentException) {
+            key to value
         }
     }.toMap()
 }

@@ -29,6 +29,8 @@ import io.supabase.plugins.CustomSerializationPlugin
 import io.supabase.plugins.MainPlugin
 import io.supabase.plugins.SupabasePluginProvider
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.supabase.auth.providers.IDTokenProvider
+import io.supabase.auth.providers.OAuthProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -3,7 +3,7 @@ import io.supabase.SupabaseClient
 import io.supabase.SupabaseClientBuilder
 import io.supabase.auth.Auth
 import io.supabase.auth.MemorySessionManager
-import io.supabase.auth.OAuthProviders
+import io.supabase.auth.providers.OAuthProviders
 import io.supabase.auth.auth
 import io.supabase.auth.event.AuthEvent
 import io.supabase.auth.minimalConfig

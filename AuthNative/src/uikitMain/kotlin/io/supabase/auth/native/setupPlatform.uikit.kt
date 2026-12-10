@@ -1,5 +1,7 @@
-package io.supabase.auth
+package io.supabase.auth.native
 
+import io.supabase.auth.Auth
+import io.supabase.auth.initDone
 import io.supabase.auth.status.SessionStatus
 import io.supabase.logging.d
 import kotlinx.coroutines.launch

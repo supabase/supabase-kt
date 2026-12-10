@@ -3,8 +3,7 @@ package io.supabase.auth.native.external
 import io.supabase.auth.Auth
 import io.supabase.auth.DefaultOAuthConfig
 import io.supabase.auth.OAuthConfig
-import io.supabase.auth.OAuthProvider
-import io.supabase.auth.OAuthProviders
+import io.supabase.auth.providers.OAuthProvider
 
 /**
  * Signs in the user with the specified [provider] via OAuth

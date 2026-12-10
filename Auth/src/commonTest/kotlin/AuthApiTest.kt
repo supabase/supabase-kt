@@ -4,7 +4,7 @@ import io.supabase.auth.Auth
 import io.supabase.auth.AuthConfig
 import io.supabase.auth.FlowType
 import io.supabase.auth.MemorySessionManager
-import io.supabase.auth.OAuthProviders
+import io.supabase.auth.providers.OAuthProviders
 import io.supabase.auth.OtpType
 import io.supabase.auth.OtpVerifyResult
 import io.supabase.auth.PKCEConstants
@@ -382,10 +382,10 @@ class AuthRequestTest {
                     sampleUserSession()
                 )
             }.awaitInit()
-            client.auth.signInAnonymously(
-                captchaToken = captchaToken,
+            client.auth.signInAnonymously {
+                this.captchaToken = captchaToken
                 data = userData
-            )
+            }
             assertNotNull(client.auth.currentSessionOrNull(), "Session should not be null")
             assertEquals(SessionFlag.SIGN_IN, client.auth.sessionFlag())
         }

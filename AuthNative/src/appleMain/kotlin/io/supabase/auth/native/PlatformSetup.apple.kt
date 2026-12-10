@@ -1,13 +1,12 @@
 package io.supabase.auth.native
 
 import io.supabase.auth.Auth
-import io.supabase.auth.initDone
-import io.supabase.auth.native.deeplinks.handleDeeplinks
+import io.supabase.auth.native.native.deeplinks.handleDeeplinks
 import kotlinx.coroutines.launch
 
 internal actual suspend fun Auth.setupNativePlatform() {
     listenForDeeplinks()
-    initDone()
+    setupApplePlatform()
 }
 
 private fun Auth.listenForDeeplinks() {
@@ -17,3 +16,10 @@ private fun Auth.listenForDeeplinks() {
         }
     }
 }
+
+/**
+ * Apple targets differ in how (and whether) the OS suspends the process, so
+ * the lifecycle handling is per-family: UIKit targets (iOS, tvOS) register
+ * foreground/background observers, the others complete initialization only.
+ */
+internal expect suspend fun Auth.setupApplePlatform()

@@ -4,7 +4,7 @@ import io.supabase.auth.DefaultIdTokenConfig
 import io.supabase.auth.DefaultOAuthConfig
 import io.supabase.auth.IdTokenConfig
 import io.supabase.auth.OAuthConfig
-import io.supabase.auth.OAuthProviders
+import io.supabase.auth.providers.OAuthProviders
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor

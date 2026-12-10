@@ -1,4 +1,5 @@
 import io.supabase.auth.MemoryCodeVerifierCache
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

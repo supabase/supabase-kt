@@ -59,6 +59,7 @@ class SettingsCodeVerifierCache(
             suspendSettings.getStringOrNull(pkceVerifierSlotKey(storageKey, flowId))
         } else {
             suspendSettings.getStringOrNull(pkceLegacyKey(storageKey))
+                ?: suspendSettings.getStringOrNull(storageKey)
         }
     }
 
