@@ -1,7 +1,13 @@
 > [!IMPORTANT]
-> **Update, October 2026:**  
-> We are working towards making supabase-kt official. Your PRs may wait longer than usual until we migrate the namespace and transfer the repository.
-> Check out [this discussion](https://github.com/orgs/supabase/discussions/52063) for more information.
+> **Update, December 2026:**
+> 
+> `supabase-kt` is now the **official** Kotlin SDK!
+> 
+> With version `4.0.0-alpha-1`, the library is moved to its new namespace and maven coordinates:
+> [io.supabase.supabase-kt](https://central.sonatype.com/artifact/io.supabase/supabase-kt)
+> 
+> Check out the [migration guide](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md) to see how you can migrate from `3.x` to `4.0.0-alpha-1`.
+> 
 
 # supabase-kt
 
@@ -13,8 +19,8 @@ For information about supported Kotlin targets, see the corresponding module REA
 
 *Note: The `WASM-JS` target for supported modules is only available for version 3.0.0 and above*
 
-[![](https://img.shields.io/github/release/supabase-community/supabase-kt?label=stable)](https://github.com/supabase-community/supabase-kt/releases) 
-[![](https://badgen.net/github/release/supabase-community/supabase-kt?label=prerelease)](https://central.sonatype.com/search?q=io.github.jan.supabase&smo=true) 
+[![](https://img.shields.io/github/release/supabase/supabase-kt?label=stable)](https://github.com/supabase/supabase-kt/releases) 
+[![](https://badgen.net/github/release/supabase/supabase-kt?label=prerelease)](https://central.sonatype.com/search?q=io.github.jan.supabase&smo=true) 
 [![Kotlin](https://img.shields.io/badge/kotlin-2.3.21-blue.svg?logo=kotlin)](http://kotlinlang.org) 
 [![Ktor](https://img.shields.io/badge/ktor-3.4.3-blue)](https://ktor.io/)
 [![slack](https://img.shields.io/badge/slack-%23supabase--kt-purple.svg?logo=slack)](https://kotlinlang.slack.com/archives/C06QXPC7064)
@@ -31,7 +37,7 @@ For information about supported Kotlin targets, see the corresponding module REA
 
 [Tutorial: Build a Product Management Android App with Jetpack Compose](https://supabase.com/docs/guides/getting-started/tutorials/with-kotlin)
 
-[Dokka documentation for the latest version](https://supabase-community.github.io/supabase-kt/)
+[Dokka documentation for the latest version](https://supabase.github.io/supabase-kt/)
 
 [Troubleshooting](/TROUBLESHOOTING)
 
@@ -179,8 +185,8 @@ If you self-host Supabase, we recommend upgrading your services to their latest 
 
 - Join the [#supabase-kt](https://kotlinlang.slack.com/archives/C06QXPC7064) Kotlin Slack channel
 - [Join the Supabase Discord](https://discord.supabase.com) and create a new post with the 'Kotlin' tag under `help-and-questions`
-- [Create a discussion](https://github.com/supabase-community/supabase-kt/discussions/new/choose)
-- [Create an issue](https://github.com/supabase-community/supabase-kt/issues/new/choose)
+- [Create a discussion](https://github.com/supabase/supabase-kt/discussions/new/choose)
+- [Create an issue](https://github.com/supabase/supabase-kt/issues/new/choose)
 
 # Guides
 
@@ -195,6 +201,7 @@ A community series on building Android features with Supabase:
 - [In-App Purchases with Supabase & RevenueCat](https://hieuwu.medium.com/supadroid-in-app-purchases-with-supabase-revenuecat-718070c993b3)
 - [Sending Push Notifications on Supabase Database Events](https://hieuwu.medium.com/supadroid-sending-push-notifications-on-supabase-database-events-0c3cfbe190b3)
 - [Customer feedback feature with Supabase's Edge function and Slack](https://hieuwu.medium.com/supadroid-customer-feedback-feature-with-supabases-edge-function-and-slack-f55464705bc7)
+- [Integration and End-to-end Test Android and iOS with Supabase CLI](https://hieuwu.medium.com/supadroid-integration-and-end-to-end-test-android-and-ios-with-supabase-cli-9a0066992d47)
 
 # Contribution
 
