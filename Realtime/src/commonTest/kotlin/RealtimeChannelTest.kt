@@ -1,23 +1,23 @@
 import app.cash.turbine.test
-import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.jwt.JWTUtils
-import io.github.jan.supabase.auth.jwt.JwtHeader
-import io.github.jan.supabase.auth.minimalConfig
-import io.github.jan.supabase.postgrest.query.filter.FilterOperation
-import io.github.jan.supabase.postgrest.query.filter.FilterOperator
-import io.github.jan.supabase.realtime.CallbackManagerImpl
-import io.github.jan.supabase.realtime.PostgresAction
-import io.github.jan.supabase.realtime.PostgresJoinConfig
-import io.github.jan.supabase.realtime.Presence
-import io.github.jan.supabase.realtime.Realtime
-import io.github.jan.supabase.realtime.RealtimeChannel
-import io.github.jan.supabase.realtime.RealtimeJoinPayload
-import io.github.jan.supabase.realtime.RealtimeMessage
-import io.github.jan.supabase.realtime.channel
-import io.github.jan.supabase.realtime.currentPresences
-import io.github.jan.supabase.realtime.postgresChangeFlow
-import io.github.jan.supabase.realtime.realtime
+import io.supabase.auth.Auth
+import io.supabase.auth.auth
+import io.supabase.auth.jwt.JWTUtils
+import io.supabase.auth.jwt.JwtHeader
+import io.supabase.auth.minimalConfig
+import io.supabase.postgrest.query.filter.FilterOperation
+import io.supabase.postgrest.query.filter.FilterOperator
+import io.supabase.realtime.CallbackManagerImpl
+import io.supabase.realtime.PostgresAction
+import io.supabase.realtime.PostgresJoinConfig
+import io.supabase.realtime.Presence
+import io.supabase.realtime.Realtime
+import io.supabase.realtime.RealtimeChannel
+import io.supabase.realtime.RealtimeJoinPayload
+import io.supabase.realtime.RealtimeMessage
+import io.supabase.realtime.channel
+import io.supabase.realtime.currentPresences
+import io.supabase.realtime.postgresChangeFlow
+import io.supabase.realtime.realtime
 import io.ktor.util.encodeBase64
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -448,6 +448,40 @@ class RealtimeChannelTest {
                                 val presences = channel.currentPresences<PresenceUser>()
                                 assertEquals(1, presences.size)
                                 assertEquals("Bob", presences.first().name)
+                            }
+                        }
+                        launch {
+                            channel.subscribe(true)
+                        }
+                    }.join()
+                }
+            )
+        }
+    }
+
+    @Test
+    fun testPresenceStateReplacesHeldPresences() {
+        val channelId = "channelId"
+        val alice = Presence("ref1", buildJsonObject { put("name", "Alice") })
+        val bob = Presence("ref2", buildJsonObject { put("name", "Bob") })
+        val carol = Presence("ref3", buildJsonObject { put("name", "Carol") })
+        runTest {
+            createTestClient(
+                wsHandler = { i, o ->
+                    handleSubscribe(i, o, channelId)
+                    o.sendPresenceState(channelId, mapOf("user1" to alice, "user2" to bob))
+                    o.sendPresenceState(channelId, mapOf("user2" to bob, "user3" to carol))
+                },
+                supabaseHandler = {
+                    val channel = it.channel(channelId)
+                    coroutineScope {
+                        launch {
+                            channel.presenceChangeFlow().test(FLOW_TIMEOUT) {
+                                awaitItem()
+                                val action = awaitItem()
+                                assertEquals(mapOf("user2" to bob, "user3" to carol), action.joins)
+                                assertEquals(mapOf("user1" to alice), action.leaves)
+                                assertEquals(listOf("Bob", "Carol"), channel.currentPresences<PresenceUser>().map { p -> p.name }.sorted())
                             }
                         }
                         launch {

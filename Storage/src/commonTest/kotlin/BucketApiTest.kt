@@ -1,19 +1,19 @@
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.SupabaseClientBuilder
-import io.github.jan.supabase.exceptions.RestException
-import io.github.jan.supabase.storage.BucketApi
-import io.github.jan.supabase.storage.FileObjectV2
-import io.github.jan.supabase.storage.FileUploadResponse
-import io.github.jan.supabase.storage.ImageTransformation
-import io.github.jan.supabase.storage.SortOrder
-import io.github.jan.supabase.storage.Storage
-import io.github.jan.supabase.storage.resumable.MemoryResumableCache
-import io.github.jan.supabase.storage.storage
-import io.github.jan.supabase.testing.assertMethodIs
-import io.github.jan.supabase.testing.assertPathIs
-import io.github.jan.supabase.testing.createMockedSupabaseClient
-import io.github.jan.supabase.testing.pathAfterVersion
-import io.github.jan.supabase.testing.toJsonElement
+import io.supabase.SupabaseClient
+import io.supabase.SupabaseClientBuilder
+import io.supabase.exceptions.RestException
+import io.supabase.storage.BucketApi
+import io.supabase.storage.FileObjectV2
+import io.supabase.storage.FileUploadResponse
+import io.supabase.storage.ImageTransformation
+import io.supabase.storage.SortOrder
+import io.supabase.storage.Storage
+import io.supabase.storage.resumable.MemoryResumableCache
+import io.supabase.storage.storage
+import io.supabase.testing.assertMethodIs
+import io.supabase.testing.assertPathIs
+import io.supabase.testing.createMockedSupabaseClient
+import io.supabase.testing.pathAfterVersion
+import io.supabase.testing.toJsonElement
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
@@ -156,6 +156,22 @@ class BucketApiTest {
                 }
             }
         )
+    }
+
+    @Test
+    fun testUploadToSignedUrlWithoutIdInResponse() {
+        runTest {
+            client = createMockedSupabaseClient(configuration = configureClient) {
+                respond(
+                    content = """{ "Key": "$bucketId/data.png" }""",
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                )
+            }
+            val response = client.storage[bucketId].uploadToSignedUrl(path = "data.png", token = "12345", data = byteArrayOf(1, 2, 3))
+            assertEquals("$bucketId/data.png", response.key)
+            assertNull(response.id)
+            assertEquals("data.png", response.path)
+        }
     }
 
     @Test
@@ -391,8 +407,8 @@ class BucketApiTest {
                 assertEquals(expectedQuality, transform?.get("quality")?.jsonPrimitive?.int, "Quality should be $expectedQuality")
                 assertEquals(expectedResize.name.lowercase(), transform?.get("resize")?.jsonPrimitive?.content, "Resize should be ${expectedResize.name.lowercase()}")
                 assertEquals(expectedFormat, transform?.get("format")?.jsonPrimitive?.content, "Format should be $expectedFormat")
-                assertEquals("myFile.png", it.url.parameters["download"])
-                assertEquals("1234", it.url.parameters["cacheNonce"])
+                assertNull(it.url.parameters["download"])
+                assertNull(it.url.parameters["cacheNonce"])
                 respond(
                     content = """
                     { 
@@ -415,7 +431,7 @@ class BucketApiTest {
                 forceDownload("myFile.png")
                 cacheNonce = "1234"
             }
-            assertEquals(client.storage.resolveUrl(expectedUrl.substring(1)), url, "URL should be $expectedUrl")
+            assertEquals(client.storage.resolveUrl(expectedUrl.substring(1)) + "&cacheNonce=1234&download=myFile.png", url)
         }
     }
 
@@ -474,8 +490,8 @@ class BucketApiTest {
                     content["expiresIn"]?.jsonPrimitive?.long?.seconds,
                     "Expires in should be $expectedExpiresIn"
                 )
-                assertEquals("1234", it.url.parameters["cacheNonce"])
-                assertEquals("myFile.png", it.url.parameters["download"])
+                assertNull(it.url.parameters["cacheNonce"])
+                assertNull(it.url.parameters["download"])
                 respond(
                     content = """
                     [
@@ -494,7 +510,36 @@ class BucketApiTest {
                 forceDownload("myFile.png")
                 cacheNonce = "1234"
             }
-            assertEquals(expectedUrls.map { client.storage.resolveUrl(it.substring(1)) }, urls.map { it.signedURL }, "URLs should be $expectedUrls")
+            assertEquals(expectedUrls.map { client.storage.resolveUrl(it.substring(1)) + "&cacheNonce=1234&download=myFile.png" }, urls.map { it.signedURL })
+        }
+    }
+
+    @Test
+    fun testCreateSignedUrlsWithMissingPath() {
+        runTest {
+            val expectedError = "Either the object does not exist or you do not have access to it"
+            val expectedUrl = "/object/sign/$bucketId/folder/data.png?token=11111"
+            client = createMockedSupabaseClient(configuration = configureClient) {
+                respond(
+                    content = """
+                    [
+                        { "error": null, "signedURL": "$expectedUrl", "path": "folder/data.png" },
+                        { "error": "$expectedError", "signedURL": null, "path": "folder/missing.png" }
+                    ]
+                    """.trimIndent(),
+                    headers = headersOf(
+                        HttpHeaders.ContentType,
+                        ContentType.Application.Json.toString()
+                    )
+                )
+            }
+            val urls = client.storage[bucketId].createSignedUrls(120.seconds, "folder/data.png", "folder/missing.png")
+            assertEquals(2, urls.size)
+            assertNull(urls[0].error)
+            assertEquals(client.storage.resolveUrl(expectedUrl.substring(1)), urls[0].signedURL)
+            assertEquals("folder/missing.png", urls[1].path)
+            assertEquals(expectedError, urls[1].error)
+            assertEquals("", urls[1].signedURL)
         }
     }
 
@@ -538,9 +583,10 @@ class BucketApiTest {
             client = createMockedSupabaseClient(configuration = configureClient) {
                 assertMethodIs(HttpMethod.Get, it.method)
                 assertPathIs("/object/authenticated/$bucketId/$expectedPath", it.url.pathAfterVersion())
+                assertEquals("1234", it.url.parameters["cacheNonce"])
                 respond(expectedData)
             }
-            val data = client.storage[bucketId].downloadAuthenticated(expectedPath)
+            val data = client.storage[bucketId].downloadAuthenticated(expectedPath) { cacheNonce = "1234" }
             assertContentEquals(expectedData, data, "Data should be [1, 2, 3]")
         }
     }
@@ -729,9 +775,7 @@ class BucketApiTest {
                 assertEquals(expectedQuality.toString(), content["quality"], "Quality should be $expectedQuality")
                 assertEquals(expectedResize.name.lowercase(), content["resize"], "Resize should be ${expectedResize.name.lowercase()}")
                 assertEquals(expectedFormat, content["format"], "Format should be $expectedFormat")
-                if(!authenticated) {
-                    assertEquals("1234", it.url.parameters["cacheNonce"])
-                }
+                assertEquals("1234", it.url.parameters["cacheNonce"])
                 respond(expectedData)
             }
             val transform: ImageTransformation.() -> Unit = {
@@ -741,7 +785,7 @@ class BucketApiTest {
                 resize = expectedResize
             }
             val data = if(authenticated) {
-                client.storage[bucketId].downloadAuthenticated(expectedPath) { transform(transform) }
+                client.storage[bucketId].downloadAuthenticated(expectedPath) { transform(transform); cacheNonce = "1234" }
             } else {
                 client.storage[bucketId].downloadPublic(expectedPath) { transform(transform); cacheNonce = "1234" }
             }
