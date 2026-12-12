@@ -136,12 +136,10 @@ internal class ResumableUploadImpl(
                     offset += uploaded
                 } catch(e: Exception) {
                     currentCoroutineContext().ensureActive()
-                    if(e !is IllegalStateException) {
-                        logger.e(e) {"Error while uploading chunk. Retrying in ${config.retryTimeout}" }
-                        delay(config.retryTimeout)
-                        updateOffset = true //if an error occurs, we need to update the server offset to avoid conflicts
-                        continue
-                    }
+                    logger.e(e) {"Error while uploading chunk. Retrying in ${config.retryTimeout}" }
+                    delay(config.retryTimeout)
+                    updateOffset = true //if an error occurs, we need to update the server offset to avoid conflicts
+                    continue
                 }
                 _stateFlow.value = ResumableUploadState(fingerprint, cacheEntry, UploadStatus.Progress(offset, size), paused.load())
             }
@@ -162,6 +160,7 @@ internal class ResumableUploadImpl(
             header("Tus-Resumable", TUS_VERSION)
             header("Content-Type", "application/offset+octet-stream")
             header("Upload-Offset", offset)
+            header("x-upsert", cacheEntry.upsert)
             bearerAuth(accessTokenOrApiKey())
             setBody(StreamContent(limit) {
                 writeFully(buffer, 0, limit.toInt())
@@ -177,10 +176,7 @@ internal class ResumableUploadImpl(
                 logger.d { "Uploaded chunk" }
                 serverOffset = uploadResponse.headers["Upload-Offset"]?.toLong() ?: error("No upload offset found")
             }
-            HttpStatusCode.Conflict -> {
-                logger.w { "Upload conflict, skipping chunk" }
-                serverOffset = offset + limit
-            }
+            HttpStatusCode.Conflict -> error("Upload offset $offset does not match the server offset")
             else -> error("Upload failed with status ${uploadResponse.status}. ${uploadResponse.bodyAsText()}")
         }
         return limit.toInt()
