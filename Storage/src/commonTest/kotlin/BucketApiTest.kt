@@ -1,19 +1,19 @@
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.SupabaseClientBuilder
-import io.github.jan.supabase.exceptions.RestException
-import io.github.jan.supabase.storage.BucketApi
-import io.github.jan.supabase.storage.FileObjectV2
-import io.github.jan.supabase.storage.FileUploadResponse
-import io.github.jan.supabase.storage.ImageTransformation
-import io.github.jan.supabase.storage.SortOrder
-import io.github.jan.supabase.storage.Storage
-import io.github.jan.supabase.storage.resumable.MemoryResumableCache
-import io.github.jan.supabase.storage.storage
-import io.github.jan.supabase.testing.assertMethodIs
-import io.github.jan.supabase.testing.assertPathIs
-import io.github.jan.supabase.testing.createMockedSupabaseClient
-import io.github.jan.supabase.testing.pathAfterVersion
-import io.github.jan.supabase.testing.toJsonElement
+import io.supabase.SupabaseClient
+import io.supabase.SupabaseClientBuilder
+import io.supabase.exceptions.RestException
+import io.supabase.storage.BucketApi
+import io.supabase.storage.FileObjectV2
+import io.supabase.storage.FileUploadResponse
+import io.supabase.storage.ImageTransformation
+import io.supabase.storage.SortOrder
+import io.supabase.storage.Storage
+import io.supabase.storage.resumable.MemoryResumableCache
+import io.supabase.storage.storage
+import io.supabase.testing.assertMethodIs
+import io.supabase.testing.assertPathIs
+import io.supabase.testing.createMockedSupabaseClient
+import io.supabase.testing.pathAfterVersion
+import io.supabase.testing.toJsonElement
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
@@ -156,6 +156,22 @@ class BucketApiTest {
                 }
             }
         )
+    }
+
+    @Test
+    fun testUploadToSignedUrlWithoutIdInResponse() {
+        runTest {
+            client = createMockedSupabaseClient(configuration = configureClient) {
+                respond(
+                    content = """{ "Key": "$bucketId/data.png" }""",
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                )
+            }
+            val response = client.storage[bucketId].uploadToSignedUrl(path = "data.png", token = "12345", data = byteArrayOf(1, 2, 3))
+            assertEquals("$bucketId/data.png", response.key)
+            assertNull(response.id)
+            assertEquals("data.png", response.path)
+        }
     }
 
     @Test
@@ -495,6 +511,35 @@ class BucketApiTest {
                 cacheNonce = "1234"
             }
             assertEquals(expectedUrls.map { client.storage.resolveUrl(it.substring(1)) + "&cacheNonce=1234&download=myFile.png" }, urls.map { it.signedURL })
+        }
+    }
+
+    @Test
+    fun testCreateSignedUrlsWithMissingPath() {
+        runTest {
+            val expectedError = "Either the object does not exist or you do not have access to it"
+            val expectedUrl = "/object/sign/$bucketId/folder/data.png?token=11111"
+            client = createMockedSupabaseClient(configuration = configureClient) {
+                respond(
+                    content = """
+                    [
+                        { "error": null, "signedURL": "$expectedUrl", "path": "folder/data.png" },
+                        { "error": "$expectedError", "signedURL": null, "path": "folder/missing.png" }
+                    ]
+                    """.trimIndent(),
+                    headers = headersOf(
+                        HttpHeaders.ContentType,
+                        ContentType.Application.Json.toString()
+                    )
+                )
+            }
+            val urls = client.storage[bucketId].createSignedUrls(120.seconds, "folder/data.png", "folder/missing.png")
+            assertEquals(2, urls.size)
+            assertNull(urls[0].error)
+            assertEquals(client.storage.resolveUrl(expectedUrl.substring(1)), urls[0].signedURL)
+            assertEquals("folder/missing.png", urls[1].path)
+            assertEquals(expectedError, urls[1].error)
+            assertEquals("", urls[1].signedURL)
         }
     }
 
