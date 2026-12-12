@@ -2,6 +2,7 @@
 package io.supabase.auth.jwt
 
 import io.supabase.auth.decodeValue
+import io.supabase.auth.getValue
 import io.supabase.auth.optional
 import io.supabase.auth.withKey
 import kotlinx.serialization.SerialName
