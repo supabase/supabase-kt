@@ -1,10 +1,10 @@
-import io.github.jan.supabase.CurrentPlatformTarget
-import io.github.jan.supabase.PlatformTarget
-import io.github.jan.supabase.postgrest.PropertyConversionMethod
-import io.github.jan.supabase.postgrest.query.filter.FilterOperation
-import io.github.jan.supabase.postgrest.query.filter.FilterOperator
-import io.github.jan.supabase.postgrest.query.filter.PostgrestFilterBuilder
-import io.github.jan.supabase.postgrest.query.filter.TextSearchType
+import io.supabase.CurrentPlatformTarget
+import io.supabase.PlatformTarget
+import io.supabase.postgrest.PropertyConversionMethod
+import io.supabase.postgrest.query.filter.FilterOperation
+import io.supabase.postgrest.query.filter.FilterOperator
+import io.supabase.postgrest.query.filter.PostgrestFilterBuilder
+import io.supabase.postgrest.query.filter.TextSearchType
 import io.ktor.http.decodeURLQueryComponent
 import io.ktor.http.formUrlEncode
 import io.ktor.http.parametersOf
@@ -700,6 +700,15 @@ class PostgrestFilterBuilderTest {
             textSearch("description", "apple", TextSearchType.WEBSEARCH, "english")
         }
         assertEquals("description=wfts(english).apple", filter)
+    }
+
+    @Test
+    fun textSearchKeepsOtherFiltersOnTheColumn() {
+        val params = PostgrestFilterBuilder(PropertyConversionMethod.NONE).apply {
+            ilike("description", "%fruit%")
+            textSearch("description", "apple", TextSearchType.PLAINTO)
+        }.params
+        assertEquals(listOf("ilike.%fruit%", "plfts.apple"), params["description"])
     }
 
     @Test
