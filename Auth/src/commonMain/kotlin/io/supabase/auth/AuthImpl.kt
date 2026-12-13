@@ -608,8 +608,6 @@ internal class AuthImpl(
                 { updateStatusIfExpired(session, it) }
             )
         }
-        // Swap atomically: imports can run at the same time on different threads, and every job
-        // that gets replaced has to be cancelled, or it refreshes later with a spent refresh token.
         sessionJob.exchange(job)?.cancel()
         job.start()
         if (initializing) job.join()
