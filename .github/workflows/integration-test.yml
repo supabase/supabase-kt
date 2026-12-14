@@ -22,9 +22,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: beta
 
       - name: Start Supabase
         run: supabase start --workdir integration-test
