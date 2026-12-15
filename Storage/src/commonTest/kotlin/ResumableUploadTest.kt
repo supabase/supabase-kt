@@ -7,6 +7,8 @@ import io.supabase.testing.createMockedSupabaseClient
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.plugins.HttpTimeoutCapability
+import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -19,6 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -32,6 +35,7 @@ class ResumableUploadTest {
             val chunkSize = 1024L
             val size = Int.MAX_VALUE.toLong() + chunkSize
             val firstChunkLength = CompletableDeferred<Long>()
+            val firstChunkTimeout = CompletableDeferred<HttpTimeoutConfig?>()
             val client = createMockedSupabaseClient(
                 configuration = {
                     install(Storage) {
@@ -50,6 +54,7 @@ class ResumableUploadTest {
                     )
                     HttpMethod.Patch -> {
                         firstChunkLength.complete(request.body.contentLength ?: -1)
+                        firstChunkTimeout.complete(request.getCapabilityOrNull(HttpTimeoutCapability))
                         respond(
                             "",
                             HttpStatusCode.NoContent,
@@ -71,6 +76,9 @@ class ResumableUploadTest {
             }
             upload.pause()
             assertEquals(chunkSize, length)
+            val timeout = assertNotNull(firstChunkTimeout.await())
+            assertEquals(HttpTimeoutConfig.INFINITE_TIMEOUT_MS, timeout.requestTimeoutMillis)
+            assertEquals(60.seconds.inWholeMilliseconds, timeout.socketTimeoutMillis)
         }
     }
 
