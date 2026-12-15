@@ -1,7 +1,7 @@
 # Migrating from version 3.X to 4.0.0
 
 > [!NOTE]
-> 4.0.0 has not been released yet. The latest release is 3.9.0, which still uses the `io.github.jan-tennert.supabase` group and the `io.github.jan.supabase` package. This guide describes the upcoming change.
+> 4.0.0 is in pre-release. `4.0.0-alpha-1` is the first version published under `io.supabase`. The latest stable release is still 3.9.0, which uses the `io.github.jan-tennert.supabase` group and the `io.github.jan.supabase` package.
 
 ### New Maven group and package name
 
@@ -31,10 +31,10 @@ Artifact IDs are unchanged (`auth-kt`, `postgrest-kt`, `storage-kt`, `realtime-k
    - `io.github.jan-tennert.supabase` → `io.supabase`
    - `io.github.jan.supabase` → `io.supabase`
 
-   Or from the command line (macOS: use `sed -i ''`):
+   Or from the command line (works on macOS and Linux):
    ```bash
-   grep -rlE 'io\.github\.jan(-tennert)?\.supabase' --include='*.kt' --include='*.kts' --include='*.gradle' --include='*.java' --include='*.toml' --include='*.properties' --include='*.xml' --include='*.pro' --include='*.txt' --include='*.swift' . \
-     | xargs sed -i -E -e 's/io\.github\.jan-tennert\.supabase/io.supabase/g' -e 's/io\.github\.jan\.supabase/io.supabase/g'
+   grep -rlE --null 'io\.github\.jan(-tennert)?\.supabase' --include='*.kt' --include='*.kts' --include='*.gradle' --include='*.java' --include='*.toml' --include='*.properties' --include='*.xml' --include='*.pro' --include='*.txt' --include='*.swift' . \
+     | xargs -0 perl -pi -e 's/io\.github\.jan-tennert\.supabase/io.supabase/g; s/io\.github\.jan\.supabase/io.supabase/g'
    ```
 3. Search your project for `io.github.jan` once more. The following places are **not** checked by the compiler and stop working silently if they still use the old name:
    - **ProGuard / R8 rules** (e.g. `-keep class io.github.jan.supabase.** { *; }`). The rules no longer match, which can cause crashes that only appear in minified release builds.

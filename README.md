@@ -1,7 +1,13 @@
 > [!IMPORTANT]
-> **Update, October 2026:**  
-> We are working towards making supabase-kt official. Your PRs may wait longer than usual until we migrate the namespace and transfer the repository.
-> Check out [this discussion](https://github.com/orgs/supabase/discussions/52063) for more information.
+> **Update, December 2026:**
+> 
+> `supabase-kt` is now the **official** Kotlin SDK!
+> 
+> With version `4.0.0-alpha-1`, the library is moved to its new namespace and maven coordinates:
+> [io.supabase.supabase-kt](https://central.sonatype.com/artifact/io.supabase/supabase-kt)
+> 
+> Check out the [migration guide](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md) to see how you can migrate from `3.x` to `4.0.0-alpha-1`.
+> 
 
 # supabase-kt
 
@@ -195,6 +201,7 @@ A community series on building Android features with Supabase:
 - [In-App Purchases with Supabase & RevenueCat](https://hieuwu.medium.com/supadroid-in-app-purchases-with-supabase-revenuecat-718070c993b3)
 - [Sending Push Notifications on Supabase Database Events](https://hieuwu.medium.com/supadroid-sending-push-notifications-on-supabase-database-events-0c3cfbe190b3)
 - [Customer feedback feature with Supabase's Edge function and Slack](https://hieuwu.medium.com/supadroid-customer-feedback-feature-with-supabases-edge-function-and-slack-f55464705bc7)
+- [Integration and End-to-end Test Android and iOS with Supabase CLI](https://hieuwu.medium.com/supadroid-integration-and-end-to-end-test-android-and-ios-with-supabase-cli-9a0066992d47)
 
 # Contribution
 

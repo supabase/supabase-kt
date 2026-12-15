@@ -46,6 +46,7 @@ interface BucketApi {
      * @param options Additional options for the upload
      * @return the key to the uploaded file
      * @throws IllegalArgumentException if data to upload is empty
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
@@ -64,6 +65,7 @@ interface BucketApi {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun upload(path: String, data: UploadData, options: UploadOptionBuilder.() -> Unit = {}): FileUploadResponse
 
@@ -75,6 +77,7 @@ interface BucketApi {
      * @param options Additional options for the upload
      * @return the key of the uploaded file
      * @throws IllegalArgumentException if data to upload is empty
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
@@ -100,6 +103,7 @@ interface BucketApi {
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun uploadToSignedUrl(path: String, token: String, data: UploadData, options: UploadOptionBuilder.() -> Unit = {}): FileUploadResponse
 
@@ -110,6 +114,7 @@ interface BucketApi {
      * @param options Additional options for the upload
      * @return the key to the updated file
      * @throws IllegalArgumentException if data to upload is empty
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
@@ -128,6 +133,7 @@ interface BucketApi {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun update(path: String, data: UploadData, options: UploadOptionBuilder.() -> Unit = {}): FileUploadResponse
 
@@ -176,6 +182,7 @@ interface BucketApi {
      * These urls are valid for 2 hours.
      * @param path The path to create an url for
      * @param upsert Whether to upsert the file if it already exists
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun createSignedUploadUrl(path: String, upsert: Boolean = false): UploadSignedUrl
 
@@ -189,6 +196,7 @@ interface BucketApi {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun createSignedUrl(path: String, expiresIn: Duration, builder: SignedUrlBuilder.() -> Unit = {}): String
 
@@ -197,7 +205,9 @@ interface BucketApi {
      * @param expiresIn The duration the urls are valid
      * @param paths The paths to create urls for
      * @param builder Optional modifier to add a [force-download][SignedUrlsBuilder.download] or [cacheNonce][BucketUrlBuilder.cacheNonce] to the created urls
-     * @return A list of [SignedUrl]s
+     * @return A list of [SignedUrl]s, one for each path. If a url could not be created for a path, for example because the
+     * file does not exist or cannot be accessed, its item has [SignedUrl.error] set and an empty [SignedUrl.signedURL].
+     * Check [SignedUrl.error] before you use the url.
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
@@ -209,7 +219,9 @@ interface BucketApi {
      * @param expiresIn The duration the urls are valid
      * @param paths The paths to create urls for
      * @param builder Optional modifier to add a [force-download][SignedUrlsBuilder.download] or [cacheNonce][BucketUrlBuilder.cacheNonce] to the created urls
-     * @return A list of [SignedUrl]s
+     * @return A list of [SignedUrl]s, one for each path. If a url could not be created for a path, for example because the
+     * file does not exist or cannot be accessed, its item has [SignedUrl.error] set and an empty [SignedUrl.signedURL].
+     * Check [SignedUrl.error] before you use the url.
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
@@ -224,6 +236,7 @@ interface BucketApi {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun downloadAuthenticated(path: String, options: DownloadOptionBuilder.() -> Unit = {}): ByteArray
 
@@ -235,6 +248,7 @@ interface BucketApi {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun downloadAuthenticated(path: String, channel: ByteWriteChannel, options: DownloadOptionBuilder.() -> Unit = {})
 
@@ -246,6 +260,7 @@ interface BucketApi {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun downloadPublic(path: String, options: DownloadOptionBuilder.() -> Unit = {}): ByteArray
 
@@ -257,6 +272,7 @@ interface BucketApi {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun downloadPublic(path: String, channel: ByteWriteChannel, options: DownloadOptionBuilder.() -> Unit = {})
 
@@ -279,6 +295,7 @@ interface BucketApi {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun info(path: String): FileObjectV2
 
@@ -288,6 +305,7 @@ interface BucketApi {
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun exists(path: String): Boolean
 
@@ -321,6 +339,7 @@ interface BucketApi {
      * @throws RestException or one of its subclasses if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     suspend fun purgeCache(
         path: String,
@@ -329,21 +348,25 @@ interface BucketApi {
 
     /**
      * Returns the public url of [path]
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     fun publicUrl(path: String, builder: PublicUrlBuilder.() -> Unit = {}): String
 
     /**
      * Returns the authenticated url of [path]. Requires bearer token authentication using the user's access token
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     fun authenticatedUrl(path: String): String
 
     /**
      * Returns the authenticated render url of [path] with the given [transform]
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     fun authenticatedRenderUrl(path: String, transform: ImageTransformation.() -> Unit = {}): String
 
     /**
      * Returns the public render url of [path] with the given [transform]
+     * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
      */
     @Deprecated("Use publicUrl instead", ReplaceWith("publicUrl"))
     fun publicRenderUrl(path: String, transform: ImageTransformation.() -> Unit = {}): String = publicUrl(path) {
@@ -375,6 +398,7 @@ interface BucketApi {
  *
  * **Authentication: Bearer <your_access_token>**
  * @param path The path to download
+ * @throws IllegalArgumentException if [path] contains a `.` or `..` segment
  */
 suspend fun BucketApi.authenticatedRequest(path: String): Pair<String, String> {
     val url = authenticatedUrl(path)
