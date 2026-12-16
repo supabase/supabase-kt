@@ -224,6 +224,41 @@ class RealtimeChannelRejoinTest {
         assertEquals(20.seconds, channel("noChanges", { postgresChangesOptions { wait = true } }, withChanges = false).joinTimeout())
     }
 
+    @Test
+    fun testChannelRemovedWhileJoiningDoesNotTimeOutAndRejoin() = runRejoinTest({ timeout = 100.milliseconds }) { client, sockets ->
+        client.realtime.connect()
+        val channel = client.channel(channelId)
+        channel.subscribe()
+        awaitSent(sockets.created.single(), RealtimeChannel.CHANNEL_EVENT_JOIN)
+        client.realtime.removeChannel(channel)
+        // The timeout and the rejoin after it
+        withContext(Dispatchers.Default) { delay(500.milliseconds) }
+        assertNull(client.realtime.subscriptions[topic])
+        assertEquals(1, sockets.created.size, "A rejoin would connect again")
+    }
+
+    // The join is answered after its timeout, while the rejoin is waiting for rejoinDelay
+    @Test
+    fun testAnswerAfterTheTimeoutCancelsTheRejoin() = runRejoinTest({
+        timeout = 100.milliseconds
+        rejoinDelay = 1.seconds
+    }) { client, sockets ->
+        client.realtime.connect()
+        val socket = sockets.created.single()
+        val channel = client.channel(channelId)
+        channel.errorFlow().test {
+            channel.subscribe()
+            awaitSent(socket, RealtimeChannel.CHANNEL_EVENT_JOIN)
+            assertEquals(RealtimeChannelError.Type.TIMED_OUT, awaitItem().type)
+            socket.push(subscribed())
+            channel.awaitStatus(RealtimeChannel.Status.SUBSCRIBED)
+            withContext(Dispatchers.Default) { delay(1500.milliseconds) }
+            socket.sent.expectNoEvents()
+            assertEquals(RealtimeChannel.Status.SUBSCRIBED, channel.status.value)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun runRejoinTest(
         config: Realtime.Config.() -> Unit = {},
         test: suspend TestScope.(SupabaseClient, ScriptedWebsocketFactory) -> Unit,

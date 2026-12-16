@@ -451,6 +451,8 @@ internal class RealtimeChannelImpl(
     override fun updateStatus(status: RealtimeChannel.Status) {
         when(status) {
             RealtimeChannel.Status.SUBSCRIBED -> {
+                // A late answer to a join that's being retried. A joined channel still rejoins after a channel error.
+                if(_status.value == RealtimeChannel.Status.SUBSCRIBING) cancelRejoin()
                 joinAttempt.store(0)
                 cancelJoinTimeout()
             }
