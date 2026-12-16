@@ -36,7 +36,7 @@ class PersistedDataCompatibilityTest {
             configuration = {
                 install(Auth) {
                     sessionManager = SettingsSessionManager(settings, key = SESSION_KEY)
-                    codeVerifierCache = SettingsCodeVerifierCache(settings, key = CODE_VERIFIER_KEY)
+                    codeVerifierCache = SettingsCodeVerifierCache(settings, storageKey = CODE_VERIFIER_KEY)
                     alwaysAutoRefresh = false
                     autoLoadFromStorage = true
                 }
@@ -50,7 +50,7 @@ class PersistedDataCompatibilityTest {
         assertEquals("v1-refresh-token", session.refreshToken)
         assertEquals("8f7a6c2e-1b2c-4d5e-9f00-112233445566", assertNotNull(session.user).id)
         // An in-flight PKCE flow started on 3.9.0 must be completable on 4.x
-        assertEquals(CODE_VERIFIER_390, client.auth.codeVerifierCache.loadCodeVerifier())
+        assertEquals(CODE_VERIFIER_390, client.auth.codeVerifierCache.retrievePKCEVerifier(null))
         client.close()
     }
 

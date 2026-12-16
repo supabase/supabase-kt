@@ -1,33 +1,22 @@
 package io.supabase.auth
 
-import io.supabase.SupabaseClient
-import io.supabase.StringMasking
+import io.supabase.annotations.SupabaseInternal
 import io.supabase.auth.status.SessionStatus
-import io.supabase.auth.user.UserSession
 import io.supabase.logging.e
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-internal fun invalidArg(message: String): Nothing = throw IllegalArgumentException(message)
-
-internal expect suspend fun SupabaseClient.openExternalUrl(url: String)
-
-internal expect suspend fun Auth.startExternalAuth(
-    redirectUrl: String?,
-    getUrl: suspend (redirectTo: String?) -> String,
-    onSessionSuccess: suspend (UserSession) -> Unit
-)
-
-internal fun Auth.initDone() {
+@SupabaseInternal fun Auth.initDone() {
     if(sessionStatus.value is SessionStatus.Initializing) {
         setSessionStatus(SessionStatus.NotAuthenticated())
     }
 }
 
-internal suspend fun Auth.tryToGetUser(accessToken: String) = try {
-    retrieveUser(accessToken)
+// TODO: Maybe make an actual method
+@SupabaseInternal suspend fun Auth.tryToGetUser(accessToken: String) = try {
+    getUser(accessToken)
 } catch (e: Exception) {
     currentCoroutineContext().ensureActive()
-    logger.e(e) { "Couldn't retrieve user using access token ${StringMasking.maskString(accessToken, showLength = true)}.\nIf you use the project secret, ignore this message." }
+    logger.e(e) { "Couldn't retrieve user using access token $accessToken.\nIf you use the project secret, ignore this message." }
     null
 }

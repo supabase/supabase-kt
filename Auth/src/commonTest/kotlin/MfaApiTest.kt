@@ -9,7 +9,7 @@ import io.supabase.auth.mfa.AuthenticatorAssuranceLevel
 import io.supabase.auth.mfa.FactorType
 import io.supabase.auth.mfa.MfaStatus
 import io.supabase.auth.minimalConfig
-import io.supabase.auth.providers.builtin.Phone
+import io.supabase.auth.providers.Phone
 import io.supabase.auth.user.UserInfo
 import io.supabase.auth.user.UserMfaFactor
 import io.supabase.auth.user.UserSession
