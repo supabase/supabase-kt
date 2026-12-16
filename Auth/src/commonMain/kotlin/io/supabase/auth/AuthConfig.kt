@@ -137,6 +137,17 @@ open class AuthConfigDefaults : MainConfig(), AuthDependentPluginConfig, CustomS
      */
     var jwkCache: JwkCache = SharedJwkCache
 
+    /**
+     * Appends `sb_flow_id` to PKCE redirect URLs so concurrent flows match their verifier
+     * (returned by [Auth.getOAuthUrl]; read automatically in browsers).
+     *
+     * If a flow ID is passed and its verifier is missing (evicted, used, or cross-device),
+     * exchange fails with a missing-verifier error rather than risking another verifier
+     * consuming the code. Without a flow ID, the most recent verifier is used.
+     */
+    @SupabaseExperimental
+    var appendPkceFlowIdToRedirects: Boolean = false
+
 }
 
 /**

@@ -1,6 +1,7 @@
 package io.supabase.auth
 
 import io.supabase.SupabaseClient
+import io.supabase.auth.PKCEConstants.PKCE_FLOW_ID_PARAM
 import io.supabase.auth.url.handledUrlParameterError
 import io.supabase.auth.user.UserSession
 import io.supabase.logging.d
@@ -46,10 +47,11 @@ fun SupabaseClient.handleDeeplinks(
                 return
             }
             val code = getQueryItem(components, "code") ?: return
+            val flowId = getQueryItem(components, PKCE_FLOW_ID_PARAM)
             val scope = (auth as AuthImpl).authScope
             scope.launch {
                 try {
-                    this@handleDeeplinks.auth.exchangeCodeForSession(code)
+                    this@handleDeeplinks.auth.exchangeCodeForSession(code, flowId = flowId)
                     onSessionSuccess(this@handleDeeplinks.auth.currentSessionOrNull() ?: error("No session available"))
                 } catch (e: Throwable) {
                     onError(e)
