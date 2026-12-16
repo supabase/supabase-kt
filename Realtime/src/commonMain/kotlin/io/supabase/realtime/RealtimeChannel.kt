@@ -144,6 +144,15 @@ interface RealtimeChannel {
      */
     fun systemFlow(): Flow<RealtimeSystemPayload>
 
+    /**
+     * Listen for errors on this channel: a rejected join, a channel error, or a join the server didn't answer within
+     * [Realtime.Config.timeout]. The channel rejoins after each one until [Realtime.Config.maxAttempts] is reached.
+     *
+     * A refused postgres changes subscription arrives here as a rejected join when the channel waits for it
+     * ([PostgresChangesOptions.wait]), and on [systemFlow] otherwise.
+     */
+    fun errorFlow(): Flow<RealtimeChannelError>
+
     @SupabaseInternal
     fun RealtimeChannel.addPostgresChange(data: PostgresJoinConfig)
 
