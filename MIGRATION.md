@@ -53,6 +53,14 @@ To fix it, upgrade that dependency to a version built on supabase-kt 4.0.0. You 
 ./gradlew :app:dependencies | grep io.github.jan-tennert.supabase
 ```
 
+### Kotlin targets
+
+4.0.0 no longer publishes `iosX64`, `tvosX64` and `watchosX64`, the simulators on Intel Macs. Kotlin deprecates `tvosX64` and `watchosX64` ([Kotlin/Native target support](https://kotl.in/native-targets-tiers)). To run your app in the iOS, tvOS or watchOS simulator, use an Apple Silicon Mac. `macosX64` is still published.
+
+If your project declares one of these targets, remove it. Gradle can't resolve supabase-kt for it anymore.
+
+4.0.0 adds `watchosDeviceArm64`, the 64-bit `arm64` slice that watchOS apps need alongside `arm64_32` (`watchosArm64`).
+
 # Migrating from version 2.X to 3.0.0
 
 ### Ktor 3

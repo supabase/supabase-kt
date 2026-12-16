@@ -49,11 +49,8 @@ It is possible to run tests across all modules using the following commands from
 ./gradlew jvmTest
 ./gradlew jsBrowserTest
 ./gradlew wasmJsBrowserTest
-./gradlew iosX64Test
 ./gradlew iosSimulatorArm64Test
-./gradlew tvosX64Test
 ./gradlew tvosSimulatorArm64Test
-./gradlew watchosX64Test
 ./gradlew watchosSimulatorArm64Test
 ./gradlew mingwX64Test
 ```

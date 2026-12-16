@@ -24,11 +24,11 @@ Supported targets:
 
 **Apple:**
 
-- iOS: iosArm64, iosSimulatorArm64, iosX64
+- iOS: iosArm64, iosSimulatorArm64
 
-- tvOS: tvosArm64, tvosX64, tvosSimulatorArm64
+- tvOS: tvosArm64, tvosSimulatorArm64
 
-- watchOS: watchosArm64, watchosX64, watchosSimulatorArm64
+- watchOS: watchosArm64, watchosDeviceArm64, watchosSimulatorArm64
 
 - MacOS: macosX64, macosArm64
 
