@@ -22,25 +22,23 @@ class AtomicMutableList<E>(
     }
 
     override fun addAll(elements: Collection<E>): Boolean {
-        if(elements.isEmpty()) return false
-        return list.updateIfChanged { current ->
-            current.addAll(elements)
+        return !elements.isEmpty() && list.updateIfChanged { current ->
+            current.addingAll(elements)
         }
     }
 
     override fun addAll(index: Int, elements: Collection<E>): Boolean {
-        if(elements.isEmpty()) return false
-        return list.updateIfChanged { current ->
-            current.addAll(index, elements)
+        return !elements.isEmpty() && list.updateIfChanged { current ->
+            current.addingAllAt(index, elements)
         }
     }
 
     override fun add(index: Int, element: E) = list.update { current ->
-        current.add(index, element)
+        current.addingAt(index, element)
     }
 
     override fun add(element: E): Boolean = list.updateIfChanged { current ->
-        current.add(element)
+        current.adding(element)
     }
 
     override fun get(index: Int): E = list.load()[index]
@@ -61,7 +59,7 @@ class AtomicMutableList<E>(
             val cur = list.load()
             checkElementIndex(index, cur.size)
             val old = cur[index]
-            val next = cur.set(index, element)
+            val next = cur.replacingAt(index, element)
             if (list.compareAndSet(cur, next)) return old
         }
     }
@@ -71,24 +69,23 @@ class AtomicMutableList<E>(
             val cur = list.load()
             checkElementIndex(index, cur.size)
             val old = cur[index]
-            val next = cur.removeAt(index)
+            val next = cur.removingAt(index)
             if (list.compareAndSet(cur, next)) return old
         }
     }
 
     override fun retainAll(elements: Collection<E>): Boolean = list.updateIfChanged { current ->
-        current.retainAll(elements)
+        current.retainingAll(elements)
     }
 
     override fun removeAll(elements: Collection<E>): Boolean {
-        if(elements.isEmpty()) return false
-        return list.updateIfChanged { current ->
-            current.removeAll(elements)
+        return !elements.isEmpty() && list.updateIfChanged { current ->
+            current.removingAll(elements)
         }
     }
 
     override fun remove(element: E): Boolean = list.updateIfChanged { current ->
-        current.remove(element)
+        current.removing(element)
     }
 
     override fun lastIndexOf(element: E): Int = list.load().lastIndexOf(element)

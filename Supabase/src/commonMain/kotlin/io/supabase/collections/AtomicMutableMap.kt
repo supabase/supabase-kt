@@ -33,15 +33,16 @@ class AtomicMutableMap<K, V>(
     }
 
     override fun putAll(from: Map<out K, V>) {
-        if (from.isEmpty()) return
-        ref.updateIfChanged { it.putAll(from) }
+        if (from.isNotEmpty()) {
+            ref.updateIfChanged { it.puttingAll(from) }
+        }
     }
 
     override fun put(key: K, value: V): V? {
         while (true) {
             val cur = ref.load()
             val prev = cur[key]
-            val next = cur.put(key, value)
+            val next = cur.putting(key, value)
             if (next === cur) return prev // same mapping/value, nothing changed
             if (ref.compareAndSet(cur, next)) return prev
         }
@@ -52,13 +53,13 @@ class AtomicMutableMap<K, V>(
             val cur = ref.load()
             val prev = cur[key] ?: run {
                 // still try a no-op remove to confirm no change, but can return fast
-                val next = cur.remove(key)
+                val next = cur.removing(key)
                 if (next === cur) return null
                 // If structure changed (rare), still CAS to be correct.
                 if (ref.compareAndSet(cur, next)) return null
                 continue
             }
-            val next = cur.remove(key)
+            val next = cur.removing(key)
             if (ref.compareAndSet(cur, next)) return prev
         }
     }

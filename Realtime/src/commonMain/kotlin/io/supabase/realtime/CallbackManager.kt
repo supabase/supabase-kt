@@ -164,8 +164,8 @@ internal class CallbackManagerImpl(
     override fun triggerPresenceDiff(joins: Map<String, Presence>, leaves: Map<String, Presence>) {
         currentPresenceState.update { state ->
             var updated = state
-            leaves.keys.forEach { key -> updated = updated.remove(key) }
-            joins.forEach { (key, presence) -> updated = updated.put(key, presence) }
+            leaves.keys.forEach { key -> updated = updated.removing(key) }
+            joins.forEach { (key, presence) -> updated = updated.putting(key, presence) }
             updated
         }
         presenceCallbacks.load().values.forEach { it.callback(PresenceActionImpl(serializer, joins, leaves)) }

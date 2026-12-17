@@ -26,13 +26,10 @@ suspend inline fun <reified T> HttpResponse.safeBody(context: String? = null): T
     val contextMessage = if(context != null) " in $context" else ""
     return try {
         supabaseJson.decodeFromString(text)
-    } catch(e: MissingFieldException) {
+    } catch(_: MissingFieldException) {
         throw SupabaseEncodingException("Couldn't decode payload$contextMessage as ${T::class.simpleName}. Input: ${text.replace("\n", "")}")
     }
 }
-
-@SupabaseInternal
-fun String.toJsonObject(): JsonObject = supabaseJson.decodeFromString(this)
 
 @SupabaseInternal
 fun JsonObjectBuilder.putJsonObject(jsonObject: JsonObject) {

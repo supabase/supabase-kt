@@ -747,6 +747,14 @@ class PostgrestFilterBuilderTest {
     }
 
     @Test
+    fun propNotIn() {
+        val filter = filterToString {
+            KPropTest::intProp notIn listOf(1, 2)
+        }
+        assertEquals("intProp=not.in.(1,2)", filter)
+    }
+
+    @Test
     fun propRangeLt() {
         val filter = filterToString {
             KPropTest::intProp rangeLt (1 to 10)
