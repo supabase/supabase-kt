@@ -33,13 +33,15 @@ dependencies {
 }
 
 libraryModules {
+    apply(plugin = "org.jetbrains.dokka")
+    apply(plugin = "org.jetbrains.kotlin.plugin.serialization")
+    apply(plugin = "com.vanniktech.maven.publish")
+
     group = extra["base-group"].toString()
     version = supabaseVersion
 
-    pluginManager.withPlugin("com.vanniktech.maven.publish") {
-        applyPublishing()
-        declareLegacyCapabilities()
-    }
+    applyPublishing()
+    declareLegacyCapabilities()
 }
 
 val reportMerge = tasks.register<io.gitlab.arturbosch.detekt.report.ReportMergeTask>("reportMerge") {
@@ -48,9 +50,7 @@ val reportMerge = tasks.register<io.gitlab.arturbosch.detekt.report.ReportMergeT
 }
 
 libraryModules(false) {
-    pluginManager.withPlugin("org.jetbrains.dokka") {
-        applyDokkaWithConfiguration()
-    }
+    applyDokkaWithConfiguration()
     applyPowerAssertConfiguration()
     applyDetektWithConfiguration(reportMerge)
 }
