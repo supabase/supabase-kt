@@ -40,7 +40,10 @@ typealias HttpRequestOverride = HttpRequestBuilder.() -> Unit
 class KtorSupabaseHttpClient @SupabaseInternal constructor(
     private val supabase: SupabaseClient
 ): SupabaseHttpClient() {
-    
+
+    /**
+     * The logger for network requests, tagged with `[Network]`
+     */
     val logger = supabase.logger.appendTag(" [Network]")
     private val supabaseKey = supabase.supabaseKey
     private val osInformation = supabase.config.osInformation

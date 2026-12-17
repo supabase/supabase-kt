@@ -48,6 +48,7 @@ inline fun <reified T> JsonObject.decodeIfNotEmptyOrDefault(default: T): T {
 }
 
 @SupabaseInternal
+@Suppress("MagicNumber")
 suspend inline fun <reified T> SupabaseClient.bodyOrNull(response: HttpResponse): T? {
     val text = response.bodyAsText()
     return try {

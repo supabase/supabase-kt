@@ -7,6 +7,7 @@ import io.supabase.plugins.MainConfig
 /**
  * An interface for logging in Supabase plugins.
  * @param level The minimum log level to handle for this logger. If null, [SupabaseClient.DEFAULT_LOG_LEVEL] will be used.
+ * @param tag The tag added to every message of this logger
  * @param processor The logging processor used for the actual logging
  */
 class SupabaseLogger(
@@ -85,12 +86,23 @@ inline fun SupabaseLogger.e(throwable: Throwable? = null, message: () -> String)
     log(LogLevel.ERROR, throwable, message)
 }
 
+/**
+ * Creates a [SupabaseLogger] with the given [tag]
+ * @param tag The tag added to every message of the logger
+ * @param logLevel The minimum log level. If null, the level of the client's [SupabaseClient.logger] is used
+ * @param loggingFactory The logging processor factory. If null, the client's default factory is used
+ */
 fun SupabaseClient.createLogger(
     tag: String,
     logLevel: LogLevel?,
     loggingFactory: SupabaseLoggingProcessorFactory?
 ) = SupabaseLogger(logLevel ?: logger.level, tag, loggingFactory ?: config.loggingConfig.defaultLoggingFactory)
 
+/**
+ * Creates a [SupabaseLogger] with the given [tag], using the log level and logging factory of [config]
+ * @param tag The tag added to every message of the logger
+ * @param config The plugin config to take [MainConfig.logLevel] and [MainConfig.loggingFactory] from
+ */
 fun SupabaseClient.createLogger(
     tag: String,
     config: MainConfig

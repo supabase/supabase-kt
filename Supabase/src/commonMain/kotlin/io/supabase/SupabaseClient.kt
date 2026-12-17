@@ -69,6 +69,9 @@ interface SupabaseClient {
     @SupabaseInternal
     val coroutineDispatcher: CoroutineDispatcher
 
+    /**
+     * The logger of the client, used by the client itself and as the default for plugins
+     */
     val logger: SupabaseLogger
 
     /**
