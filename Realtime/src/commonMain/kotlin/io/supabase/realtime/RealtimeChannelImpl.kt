@@ -138,9 +138,14 @@ internal class RealtimeChannelImpl(
         if(checkWebsocket(websocket, "Not connected to websocket while trying to subscribe")) return
         // Before sending, so that a reply handled while send() returns can cancel it
         startJoinTimeout()
-        realtimeImpl.send(
-            RealtimeMessage(topic, RealtimeChannel.CHANNEL_EVENT_JOIN, joinConfigObject, websocket.makeRef(), joinRef.load())
-        )
+        try {
+            realtimeImpl.send(
+                RealtimeMessage(topic, RealtimeChannel.CHANNEL_EVENT_JOIN, joinConfigObject, websocket.makeRef(), joinRef.load())
+            )
+        } catch(e: Throwable) {
+            logger.e(e) { "Error while sending join message for channel $topic" }
+            cancelJoinTimeout()
+        }
         if(blockUntilSubscribed) {
             status.first { it == RealtimeChannel.Status.SUBSCRIBED }
         }
@@ -258,6 +263,7 @@ internal class RealtimeChannelImpl(
         val job = realtimeImpl.scope.launch(start = CoroutineStart.LAZY) {
             delay(timeout)
             if(status.value != RealtimeChannel.Status.SUBSCRIBING) return@launch
+            if (!joinTimeoutJob.compareAndSet(coroutineContext[Job], null)) return@launch
             logger.e { "No reply to the join of channel $topic within $timeout" }
             rejoinAfter(RealtimeChannelError(RealtimeChannelError.Type.TIMED_OUT, null, null))
         }
@@ -457,6 +463,7 @@ internal class RealtimeChannelImpl(
                 cancelJoinTimeout()
             }
             RealtimeChannel.Status.UNSUBSCRIBING, RealtimeChannel.Status.UNSUBSCRIBED -> {
+                joinAttempt.store(0)
                 cancelRejoin()
                 cancelJoinTimeout()
             }
