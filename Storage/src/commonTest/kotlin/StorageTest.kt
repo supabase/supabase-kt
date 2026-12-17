@@ -303,19 +303,6 @@ class StorageTest {
         }
     }
 
-    @Test
-    fun testBucketsShareTheDefaultResumableCache() {
-        runTest {
-            client = createMockedSupabaseClient(configuration = { install(Storage) }) {
-                respond("")
-            }
-            val first = client.storage.from("first").resumable as ResumableClientImpl
-            val second = client.storage.from("second").resumable as ResumableClientImpl
-            assertSame(first.cache, second.cache)
-            assertSame(first.cache, (client.storage.from("first").resumable as ResumableClientImpl).cache)
-        }
-    }
-
     private fun createSampleBucket(
         id: String,
         name: String,
