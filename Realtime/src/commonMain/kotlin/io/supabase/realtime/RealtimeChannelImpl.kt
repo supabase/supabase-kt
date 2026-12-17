@@ -88,8 +88,7 @@ internal class RealtimeChannelImpl(
 
     override fun teardown() {
         updateStatus(RealtimeChannel.Status.UNSUBSCRIBED)
-        cancelJoinTimeout()
-        cancelRejoin()
+        callbackManager.reset()
     }
 
     override suspend fun subscribe(blockUntilSubscribed: Boolean) {
