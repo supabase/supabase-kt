@@ -22,7 +22,6 @@ kotlin {
         jvmMain {
             dependencies {
                 implementation(project(":sample:chat-demo-mpp:common"))
-                implementation(compose.desktop.currentOs)
             }
         }
     }

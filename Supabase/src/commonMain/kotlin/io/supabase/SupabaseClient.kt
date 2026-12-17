@@ -64,13 +64,13 @@ interface SupabaseClient {
     val accessToken: AccessTokenProvider?
 
     /**
-     * The default dispatcher used for launching long running jobs
+     * The default dispatcher used for launching long-running jobs
      */
     @SupabaseInternal
     val coroutineDispatcher: CoroutineDispatcher
 
     /**
-     * The logger of the client, used by the client itself and as the default for plugins
+     * The logger used by the [SupabaseClient]
      */
     val logger: SupabaseLogger
 

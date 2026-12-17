@@ -174,7 +174,8 @@ import kotlin.time.Duration
             try {
                 _websocket.load()?.let {
                     while(it.hasIncomingMessages) {
-                        when(val frame = it.receive()) {
+                        val frame = it.receive()
+                        when(frame) {
                             is Frame.Binary -> {
                                 if(config.vsn == RealtimeProtocolVersion.V1) {
                                     logger.w { "Received binary payload, but vsn is 1.0.0; binary frames are only supported in 2.0.0" }

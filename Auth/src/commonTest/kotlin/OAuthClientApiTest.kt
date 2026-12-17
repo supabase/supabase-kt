@@ -26,6 +26,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+private val JSON = Json { encodeDefaults = false }
+
 class OAuthClientApiTest {
 
     private val configuration: SupabaseClientBuilder.() -> Unit = {
@@ -215,7 +217,7 @@ class OAuthClientApiTest {
             clientName = "Updated",
             tokenEndpointAuthMethod = OAuthClientTokenEndpointAuthMethod.CLIENT_SECRET_BASIC
         )
-        val json = Json.encodeToJsonElement(builder).jsonObject
+        val json = JSON.encodeToJsonElement(builder).jsonObject
         assertEquals("Updated", json["client_name"]?.jsonPrimitive?.content)
         assertEquals("client_secret_basic", json["token_endpoint_auth_method"]?.jsonPrimitive?.content)
         assertNull(json["logo_uri"])

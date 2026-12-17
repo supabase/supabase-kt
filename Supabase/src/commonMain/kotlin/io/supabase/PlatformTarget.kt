@@ -9,9 +9,9 @@ enum class PlatformTarget {
 }
 
 /**
- * Information about the operating system the client runs on
- * @property name The name of the operating system
- * @property version The version of the operating system, if known
+ * Information about the current operating system
+ * @param name The name of the OS
+ * @param version The version of the OS
  */
 data class OSInformation(
     val name: String,

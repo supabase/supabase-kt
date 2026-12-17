@@ -23,7 +23,6 @@ kotlin {
         jvmMain {
             dependencies {
                 implementation(project(":sample:file-upload:common"))
-                implementation(compose.desktop.currentOs)
             }
         }
     }

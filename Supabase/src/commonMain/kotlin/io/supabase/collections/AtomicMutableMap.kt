@@ -33,9 +33,8 @@ class AtomicMutableMap<K, V>(
     }
 
     override fun putAll(from: Map<out K, V>) {
-        if (from.isNotEmpty()) {
-            ref.updateIfChanged { it.puttingAll(from) }
-        }
+        if (from.isEmpty()) return
+        ref.updateIfChanged { it.puttingAll(from) }
     }
 
     override fun put(key: K, value: V): V? {

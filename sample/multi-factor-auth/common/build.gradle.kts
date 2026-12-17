@@ -38,7 +38,6 @@ kotlin {
                 api(libs.compose.runtime)
                 api(libs.compose.foundation)
                 api(libs.compose.material3)
-                api(libs.compose.material.icons.extended)
                 api(libs.supabase.released.auth)
                 api(libs.koin.core)
                 api(libs.koin.core.viewmodel)
@@ -63,7 +62,7 @@ kotlin {
         }
         named("desktopMain") {
             dependencies {
-                api(libs.compose.ui.tooling.preview)
+                api(libs.compose.preview)
             }
         }
         jsMain {

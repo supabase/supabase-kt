@@ -55,6 +55,7 @@ kotlin {
                 implementation(libs.crypto.optimal)
             }
         }
+
         named("desktopMain") {
             dependencies {
                 api(libs.ktor.server.core)

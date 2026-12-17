@@ -1,4 +1,5 @@
 [versions]
+accompanist-webview = "0.31.1-alpha"
 kotlin = "2.4.21"
 accompanist-permissions = "0.37.3"
 ktor = "3.6.2"
@@ -19,7 +20,7 @@ moshi = "1.15.2"
 jackson = "2.23.0"
 browser = "1.10.0"
 compose = "1.12.2"
-compose-material3 = "1.9.0"
+material3 = "1.12.0-alpha03"
 coil2 = "2.7.0"
 okio = "3.18.2"
 koin = "4.2.2"
@@ -111,11 +112,11 @@ crypto = { module = "dev.whyoleg.cryptography:cryptography-core", version.ref = 
 crypto-optimal = { module = "dev.whyoleg.cryptography:cryptography-provider-optimal", version.ref = "crypto" }
 
 # Sample dependencies
+accompanist-webview = { module = "com.google.accompanist:accompanist-webview", version.ref = "accompanist-webview" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
-compose-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version = "1.7.3" } # no longer updated; the last release
-compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
+compose-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 koin-core-viewmodel = { module = "io.insert-koin:koin-core-viewmodel", version.ref = "koin" }

@@ -4,7 +4,9 @@ import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
 val excludedModules = listOf("plugins", "serializers", "test-common", "integration-test")
 
 private val libraryFilter = { withBom: Boolean ->
-    allprojects.filter { it != rootProject && it.name !in excludedModules && !it.path.contains("sample") && (withBom || it.name != "bom") }
+    allprojects.filter {
+        it.name !in excludedModules && it != it.rootProject && !it.path.contains("sample") && (withBom || it.name != "bom")
+    }
 }
 
 fun libraryModules(withBom: Boolean = true, init: Project.() -> Unit) = configure(
@@ -64,7 +66,7 @@ tasks.register("detektAll") {
 configure(allprojects.filter { it.parent?.name == "sample" }) {
     val children = this.childProjects
     this.tasks.register("buildAll") {
-        description = "Compiles the Kotlin code of every module in this sample"
+        description = "Builds all samples"
         children.values.forEach { child ->
             this.dependsOn(child.tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>())
         }

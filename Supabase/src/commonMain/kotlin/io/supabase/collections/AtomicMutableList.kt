@@ -22,13 +22,15 @@ class AtomicMutableList<E>(
     }
 
     override fun addAll(elements: Collection<E>): Boolean {
-        return !elements.isEmpty() && list.updateIfChanged { current ->
+        if(elements.isEmpty()) return false
+        return list.updateIfChanged { current ->
             current.addingAll(elements)
         }
     }
 
     override fun addAll(index: Int, elements: Collection<E>): Boolean {
-        return !elements.isEmpty() && list.updateIfChanged { current ->
+        if(elements.isEmpty()) return false
+        return list.updateIfChanged { current ->
             current.addingAllAt(index, elements)
         }
     }
@@ -79,7 +81,8 @@ class AtomicMutableList<E>(
     }
 
     override fun removeAll(elements: Collection<E>): Boolean {
-        return !elements.isEmpty() && list.updateIfChanged { current ->
+        if(elements.isEmpty()) return false
+        return list.updateIfChanged { current ->
             current.removingAll(elements)
         }
     }

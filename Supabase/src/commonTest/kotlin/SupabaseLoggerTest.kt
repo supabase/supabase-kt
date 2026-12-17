@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 import io.supabase.logging.LogLevel
 import io.supabase.logging.SupabaseLogger
 import io.supabase.logging.SupabaseLoggingProcessor

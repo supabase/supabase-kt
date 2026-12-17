@@ -26,12 +26,12 @@ open class MainConfig {
     var jwtToken: String? = null
 
     /**
-     * The minimum log level for this module. If null, the log level of the [io.supabase.SupabaseClient] is used
+     * The log level used by the logger of this plugin
      */
     var logLevel: LogLevel? = null
 
     /**
-     * The logging processor factory for this module. If null, the default factory of the [io.supabase.SupabaseClient] is used
+     * The logging factory used to create a logger for this plugin
      */
     var loggingFactory: SupabaseLoggingProcessorFactory? = null
 
@@ -53,7 +53,7 @@ interface MainPlugin <Config : MainConfig> : SupabasePlugin<Config> {
     val pluginKey: String
 
     /**
-     * The logger of this plugin
+     * The logger used by this plugin
      */
     val logger: SupabaseLogger
 

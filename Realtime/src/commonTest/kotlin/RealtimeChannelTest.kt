@@ -44,7 +44,11 @@ import kotlin.time.Duration.Companion.seconds
 
 val EXAMPLE_JWT = buildString {
     append(JWTUtils.encodeToBase64Url(Json.encodeToString(JwtHeader(JwtHeader.Algorithm.HS256))) + ".")
-    append(buildJsonObject { put("exp", Clock.System.now().epochSeconds + 500) }.toString().encodeToByteArray().let(Base64.Default::encode))
+    append(
+        Base64.encode(
+            buildJsonObject { put("exp", Clock.System.now().epochSeconds + 500) }.toString().encodeToByteArray()
+        )
+    )
     append("." + JWTUtils.encodeToBase64Url("test"))
 }
 

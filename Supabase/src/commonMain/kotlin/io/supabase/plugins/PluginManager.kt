@@ -7,7 +7,7 @@ import io.supabase.logging.d
 /**
  * The plugin manager is used to manage installed plugins
  * @param installedPlugins A map of installed plugins. You can install plugins by using the [SupabaseClientBuilder.install] method
- * @param logger The logger used by the plugin manager
+ * @param logger The logger used by the manager
  */
 class PluginManager(
     val installedPlugins: Map<String, SupabasePlugin<*>>,

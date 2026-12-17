@@ -33,6 +33,8 @@ import io.ktor.http.encodeURLPath
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.readBuffer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
@@ -695,7 +697,11 @@ class BucketApiTest {
         // The channel overload should throw too, and write nothing
         val channel = ByteChannel(autoFlush = true)
         val channelFailure = runCatching { bucket.downloadAuthenticated("missing.jpg", channel) {} }.exceptionOrNull()
-        runCatching { channel.flushAndClose() } // a failing download may leave the channel open
+        runCatching { channel.flushAndClose() }.onFailure {
+            if (it is CancellationException) {
+                ensureActive()
+            }
+        } // a failing download may leave the channel open
         val written = channel.readBuffer().readByteArray()
 
         assertNotNull(channelFailure)

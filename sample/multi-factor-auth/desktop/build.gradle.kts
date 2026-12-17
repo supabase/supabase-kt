@@ -22,7 +22,6 @@ kotlin {
         jvmMain {
             dependencies {
                 implementation(project(":sample:multi-factor-auth:common"))
-                implementation(compose.desktop.currentOs)
             }
         }
     }

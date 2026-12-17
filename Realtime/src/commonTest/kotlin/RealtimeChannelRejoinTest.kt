@@ -302,7 +302,9 @@ class RealtimeChannelRejoinTest {
     }
 
     private suspend fun RealtimeChannel.awaitStatus(expected: RealtimeChannel.Status) = status.test {
-        while(awaitItem() != expected) { /* skip intermediate statuses */ }
+        while(awaitItem() != expected) {
+
+        }
         cancelAndIgnoreRemainingEvents()
     }
 

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
+
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -13,7 +15,6 @@ group = "io.github.jan.supabase"
 version = "1.0-SNAPSHOT"
 
 kotlin {
-    @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
             group("jvmAndAndroid") {
@@ -47,7 +48,6 @@ kotlin {
                 api(libs.compose.runtime)
                 api(libs.compose.foundation)
                 api(libs.compose.material3)
-                api(libs.compose.material.icons.extended)
                 api(libs.supabase.released.auth)
                 api(libs.supabase.released.postgrest)
                 api(libs.supabase.released.realtime)
@@ -73,7 +73,7 @@ kotlin {
         }
         named("desktopMain") {
             dependencies {
-                api(libs.compose.ui.tooling.preview)
+                api(libs.compose.preview)
             }
         }
         jsMain {

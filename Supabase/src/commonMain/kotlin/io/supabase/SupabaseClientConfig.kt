@@ -1,3 +1,4 @@
+@file:Suppress("UndocumentedPublicClass", "UndocumentedPublicProperty")
 package io.supabase
 
 import io.supabase.logging.LogLevel
