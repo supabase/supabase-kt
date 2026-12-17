@@ -32,7 +32,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLPath
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteChannel
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
@@ -696,7 +696,7 @@ class BucketApiTest {
         val channel = ByteChannel(autoFlush = true)
         val channelFailure = runCatching { bucket.downloadAuthenticated("missing.jpg", channel) {} }.exceptionOrNull()
         runCatching { channel.flushAndClose() } // a failing download may leave the channel open
-        val written = channel.readRemaining().readByteArray()
+        val written = channel.readBuffer().readByteArray()
 
         assertNotNull(channelFailure)
         assertEquals(0, written.size)

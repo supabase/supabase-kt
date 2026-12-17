@@ -1,3 +1,4 @@
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import app.cash.turbine.test
 import io.supabase.realtime.Realtime
 import io.supabase.realtime.RealtimeChannel
@@ -15,6 +16,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class) // test-scheduler time control
 class RealtimeHeartbeatTest {
 
     private val heartbeatInterval = 15.seconds

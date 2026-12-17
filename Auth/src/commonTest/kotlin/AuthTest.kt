@@ -1,3 +1,4 @@
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import app.cash.turbine.test
 import io.supabase.SupabaseClient
 import io.supabase.SupabaseClientBuilder
@@ -35,6 +36,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class) // test-scheduler time control
 class AuthTest {
 
     private val configuration: SupabaseClientBuilder.() -> Unit = {

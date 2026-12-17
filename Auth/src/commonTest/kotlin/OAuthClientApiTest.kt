@@ -215,7 +215,7 @@ class OAuthClientApiTest {
             clientName = "Updated",
             tokenEndpointAuthMethod = OAuthClientTokenEndpointAuthMethod.CLIENT_SECRET_BASIC
         )
-        val json = Json { encodeDefaults = false }.encodeToJsonElement(builder).jsonObject
+        val json = Json.encodeToJsonElement(builder).jsonObject
         assertEquals("Updated", json["client_name"]?.jsonPrimitive?.content)
         assertEquals("client_secret_basic", json["token_endpoint_auth_method"]?.jsonPrimitive?.content)
         assertNull(json["logo_uri"])

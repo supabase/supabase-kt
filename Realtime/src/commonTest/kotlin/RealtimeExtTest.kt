@@ -44,7 +44,7 @@ class RealtimeExtTest {
             createTestClient(
                 wsHandler = { i, o ->
                     handleSubscribe(i, o, "channelId") {
-                        assertTrue { it.config.presence.enabled }
+                        assertTrue(it.config.presence.enabled)
                     }
                 },
                 supabaseHandler = {

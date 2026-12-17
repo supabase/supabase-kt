@@ -2,6 +2,7 @@ import io.supabase.logging.LogLevel
 import io.supabase.logging.SupabaseLogger
 import io.supabase.logging.SupabaseLoggingProcessor
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.launch
@@ -11,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SupabaseLoggerTest {
 
     class MockLoggingProcessor(

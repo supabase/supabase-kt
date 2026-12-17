@@ -1,3 +1,4 @@
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import io.supabase.auth.jwt.JWTUtils
 import io.supabase.realtime.Realtime
 import io.supabase.realtime.RealtimeChannel
@@ -17,6 +18,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class) // test-scheduler time control
 class RealtimeTest {
 
     @Test
