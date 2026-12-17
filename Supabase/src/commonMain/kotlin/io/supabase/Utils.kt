@@ -29,7 +29,7 @@ suspend inline fun <reified T> HttpResponse.safeBody(context: String? = null): T
     val contextMessage = if(context != null) " in $context" else ""
     return try {
         supabaseJson.decodeFromString(text)
-    } catch(e: MissingFieldException) {
+    } catch(_: MissingFieldException) {
         throw SupabaseEncodingException("Couldn't decode payload$contextMessage as ${T::class.simpleName}. Input: ${text.replace("\n", "")}")
     }
 }
@@ -51,6 +51,7 @@ inline fun <reified T> JsonObject.decodeIfNotEmptyOrDefault(default: T): T {
 }
 
 @SupabaseInternal
+@Suppress("MagicNumber")
 suspend inline fun <reified T> SupabaseClient.bodyOrNull(response: HttpResponse): T? {
     val text = response.bodyAsText()
     return try {

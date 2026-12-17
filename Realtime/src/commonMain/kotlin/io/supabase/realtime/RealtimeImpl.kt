@@ -179,7 +179,7 @@ import kotlin.time.Duration
                             is Frame.Binary -> {
                                 if(config.vsn == RealtimeProtocolVersion.V1) {
                                     logger.w { "Received binary payload, but vsn is 1.0.0; binary frames are only supported in 2.0.0" }
-                                    continue;
+                                    continue
                                 }
                                 val broadcast = frame.readBytes().decodeBinaryPayload()
                                 onBroadcast(broadcast)

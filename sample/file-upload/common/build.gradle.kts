@@ -35,7 +35,6 @@ kotlin {
             }
         }
     }
-    compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
     sourceSets {
         commonMain {
             dependencies {
@@ -44,6 +43,8 @@ kotlin {
                 api(libs.compose.material3)
                 api(libs.supabase.released.storage)
                 api(libs.koin.core)
+                api(libs.koin.core.viewmodel)
+                api(libs.androidx.lifecycle.viewmodel)
                 api(libs.filekit.core)
                 api(libs.filekit.compose)
             }
@@ -58,7 +59,6 @@ kotlin {
                 api(libs.androidx.compat)
                 api(libs.androidx.core)
                 api(libs.koin.android)
-                api(libs.androidx.lifecycle.viewmodel.ktx)
                 api(libs.androidx.lifecycle.viewmodel.compose)
             }
         }

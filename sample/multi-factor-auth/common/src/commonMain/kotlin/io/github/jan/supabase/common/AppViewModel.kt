@@ -1,6 +1,7 @@
 package io.github.jan.supabase.common
 
-
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.mfa.FactorType
@@ -8,19 +9,12 @@ import io.github.jan.supabase.auth.mfa.MfaFactor
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.exceptions.RestException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-expect open class MPViewModel() {
-
-    val coroutineScope: CoroutineScope
-
-}
-
 class AppViewModel(
     val supabaseClient: SupabaseClient
-) : MPViewModel() {
+) : ViewModel() {
 
     val sessionStatus = supabaseClient.auth.sessionStatus
     val loginAlert = MutableStateFlow<String?>(null)
@@ -30,7 +24,7 @@ class AppViewModel(
     //Auth
 
     fun signUp(email: String, password: String) {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 supabaseClient.auth.signUpWith(Email) {
                     this.email = email
@@ -45,7 +39,7 @@ class AppViewModel(
     }
 
     fun login(email: String, password: String) {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 supabaseClient.auth.signInWith(Email) {
                     this.email = email
@@ -59,7 +53,7 @@ class AppViewModel(
     }
 
     fun loginWithGoogle() {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 supabaseClient.auth.signInWith(Google)
             }
@@ -68,7 +62,7 @@ class AppViewModel(
 
     fun logout() {
         enrolledFactor.value = null
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 supabaseClient.auth.signOut()
             }
@@ -78,7 +72,7 @@ class AppViewModel(
     //MFa
     fun unenrollFactor() {
         enrolledFactor.value = null
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 supabaseClient.auth.mfa.unenroll(supabaseClient.auth.mfa.verifiedFactors.firstOrNull()?.id ?: supabaseClient.auth.mfa.retrieveFactorsForCurrentUser().first { it.isVerified }.id)
                 supabaseClient.auth.retrieveUserForCurrentSession(true)
@@ -87,7 +81,7 @@ class AppViewModel(
     }
 
     fun enrollFactor() {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 supabaseClient.auth.mfa.enroll(FactorType.TOTP)
             }.onSuccess {
@@ -100,7 +94,7 @@ class AppViewModel(
     }
 
     fun createAndVerifyChallenge(code: String) {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 val factor = enrolledFactor.value?.id ?: supabaseClient.auth.mfa.verifiedFactors.firstOrNull()?.id ?: supabaseClient.auth.mfa.retrieveFactorsForCurrentUser().first { it.isVerified }.id
                 supabaseClient.auth.mfa.createChallengeAndVerify(
