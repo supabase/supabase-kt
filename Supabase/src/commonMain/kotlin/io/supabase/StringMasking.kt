@@ -8,7 +8,7 @@ import io.ktor.util.toMap
 @SupabaseInternal
 object StringMasking {
     fun maskString(value: String, visibleCharacters: Int = 2, showLength: Boolean = false): String {
-        if(value.isBlank()) return value;
+        if(value.isBlank()) return value
         return value.take(visibleCharacters) + "..." + if(showLength) " (len=${value.length})" else ""
     }
 
