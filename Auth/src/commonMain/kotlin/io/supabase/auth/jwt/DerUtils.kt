@@ -21,7 +21,7 @@ internal fun rsaJwkToDer(jwk: JWK): ByteArray {
     }
 }
 
-internal fun ecJwkToDer(jwk: JWK): ByteArray {
+internal fun ecJwkToDer(jwk: JWK, curveOid: ByteArray): ByteArray {
     val x = JWTUtils.decodeBase64ByteArray(jwk.getParam<String>("x"))
     val y = JWTUtils.decodeBase64ByteArray(jwk.getParam<String>("y"))
 
@@ -29,7 +29,7 @@ internal fun ecJwkToDer(jwk: JWK): ByteArray {
 
     val algorithmIdentifier = buildAsn1Sequence {
         addOid(EC_OID)
-        addOid(P256_OID)
+        addOid(curveOid)
     }
 
     return buildAsn1Sequence {
@@ -38,20 +38,11 @@ internal fun ecJwkToDer(jwk: JWK): ByteArray {
     }
 }
 
-internal fun ecdsaRawToDer(rawSignature: ByteArray): ByteArray {
-    val componentLength = rawSignature.size / 2
-    val r = rawSignature.copyOfRange(0, componentLength)
-    val s = rawSignature.copyOfRange(componentLength, rawSignature.size)
-
-    return buildAsn1Sequence {
-        addInteger(r)
-        addInteger(s)
-    }
-}
-
 private val RSA_OID = byteArrayOf(0x2A, 0x86.toByte(), 0x48, 0x86.toByte(), 0xF7.toByte(), 0x0D, 0x01, 0x01, 0x01)
 private val EC_OID = byteArrayOf(0x2A, 0x86.toByte(), 0x48, 0xCE.toByte(), 0x3D, 0x02, 0x01)
-private val P256_OID = byteArrayOf(0x2A, 0x86.toByte(), 0x48, 0xCE.toByte(), 0x3D, 0x03, 0x01, 0x07)
+internal val P256_OID = byteArrayOf(0x2A, 0x86.toByte(), 0x48, 0xCE.toByte(), 0x3D, 0x03, 0x01, 0x07)
+internal val P384_OID = byteArrayOf(0x2B, 0x81.toByte(), 0x04, 0x00, 0x22)
+internal val P521_OID = byteArrayOf(0x2B, 0x81.toByte(), 0x04, 0x00, 0x23)
 
 private inline fun buildAsn1Sequence(block: Asn1Builder.() -> Unit): ByteArray {
     return Asn1Builder().apply(block).toSequence()

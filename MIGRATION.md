@@ -53,6 +53,10 @@ To fix it, upgrade that dependency to a version built on supabase-kt 4.0.0. You 
 ./gradlew :app:dependencies | grep io.github.jan-tennert.supabase
 ```
 
+### `JwtHeader.Algorithm` is no longer an enum
+
+`JwtHeader.Algorithm` is now a value class that holds any `alg`, so `getClaims` no longer fails on tokens signed with an algorithm the SDK doesn't know. The constants (`JwtHeader.Algorithm.RS256`, `ES256`, ...) still exist. Replace `alg.name` with `alg.value`, and add an `else` branch to a `when` over the algorithm.
+
 # Migrating from version 2.X to 3.0.0
 
 ### Ktor 3

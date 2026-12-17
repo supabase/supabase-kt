@@ -1,11 +1,6 @@
 @file:Suppress("LargeClass")
 package io.supabase.auth
 
-import dev.whyoleg.cryptography.CryptographyProvider
-import dev.whyoleg.cryptography.algorithms.EC
-import dev.whyoleg.cryptography.algorithms.ECDSA
-import dev.whyoleg.cryptography.algorithms.RSA
-import dev.whyoleg.cryptography.algorithms.SHA256
 import io.supabase.SupabaseClient
 import io.supabase.annotations.SupabaseExperimental
 import io.supabase.annotations.SupabaseInternal
@@ -24,10 +19,8 @@ import io.supabase.auth.jwt.ClaimsResponse
 import io.supabase.auth.jwt.JWK
 import io.supabase.auth.jwt.JWTUtils
 import io.supabase.auth.jwt.JwkCacheEntry
-import io.supabase.auth.jwt.JwtHeader
-import io.supabase.auth.jwt.ecJwkToDer
-import io.supabase.auth.jwt.ecdsaRawToDer
-import io.supabase.auth.jwt.rsaJwkToDer
+import io.supabase.auth.jwt.LocalAlgorithm
+import io.supabase.auth.jwt.verifySignature
 import io.supabase.auth.mfa.MfaApi
 import io.supabase.auth.mfa.MfaApiImpl
 import io.supabase.auth.oauth.OAuthApi
@@ -83,7 +76,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
@@ -450,43 +442,26 @@ internal class AuthImpl(
             if(exp == null || exp < now) throw TokenExpiredException()
         }
 
-        val signingKey = if(claims.header.alg == JwtHeader.Algorithm.HS256 || claims.header.kid == null) null else {
-            fetchJwk(claims.header.kid, options.jwks)
-        }
-
-        if(signingKey == null) {
+        val localAlgorithm = LocalAlgorithm.fromHeader(claims.header.alg)
+        val kid = claims.header.kid
+        val signingKey = if (localAlgorithm == null || kid == null) null else fetchJwk(kid, options.jwks)
+        val boundAlgorithm = signingKey?.let(LocalAlgorithm::boundFrom)
+        if (signingKey == null || boundAlgorithm == null) {
             retrieveUser(token)
             return claims
-        } else {
-            if(!signingKey.supports(claims.header.alg)) throw InvalidJwtException()
-            val signedData = "$rawHeader.$rawPayload".encodeToByteArray()
-            val verified = when(val alg = claims.header.alg) {
-                JwtHeader.Algorithm.RS256 -> {
-                    val keyDecoder = CryptographyProvider.Default
-                        .get(RSA.PKCS1).publicKeyDecoder(SHA256)
-                    val derKey = rsaJwkToDer(signingKey)
-                    val key = keyDecoder.decodeFromByteString(RSA.PublicKey.Format.DER, ByteString(derKey))
-                    key.signatureVerifier().tryVerifySignature(signedData, claims.signature)
-                }
-                JwtHeader.Algorithm.ES256 -> {
-                    val keyDecoder = CryptographyProvider.Default
-                        .get(ECDSA).publicKeyDecoder(EC.Curve.P256)
-                    val derKey = ecJwkToDer(signingKey)
-                    val key = keyDecoder.decodeFromByteString(EC.PublicKey.Format.DER, ByteString(derKey))
-                    val derSignature = ecdsaRawToDer(claims.signature)
-                    key.signatureVerifier(SHA256, ECDSA.SignatureFormat.DER).tryVerifySignature(signedData, derSignature)
-                }
-                else -> error("Invalid alg claim $alg")
-            }
-            if(!verified) throw InvalidJwtException()
-            return claims
         }
-    }
-
-    private fun JWK.supports(alg: JwtHeader.Algorithm): Boolean = this.alg?.let { it == alg.name } ?: when(alg) {
-        JwtHeader.Algorithm.RS256 -> kty == JWK.KeyType.RSA
-        JwtHeader.Algorithm.ES256 -> kty == JWK.KeyType.EC && getParamOrNull<String>("crv") == "P-256"
-        JwtHeader.Algorithm.HS256 -> false
+        if (boundAlgorithm != localAlgorithm) throw InvalidJwtException()
+        val verified = signingKey.verifySignature(
+            algorithm = boundAlgorithm,
+            data = "$rawHeader.$rawPayload".encodeToByteArray(),
+            signature = claims.signature
+        )
+        when (verified) {
+            null -> retrieveUser(token)
+            false -> throw InvalidJwtException()
+            true -> Unit
+        }
+        return claims
     }
 
     private suspend fun fetchJwk(kid: String, jwks: List<JWK>): JWK? {
