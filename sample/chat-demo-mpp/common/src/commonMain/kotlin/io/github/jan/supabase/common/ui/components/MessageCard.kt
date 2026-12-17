@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -19,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.jan.supabase.common.net.Message
+import io.github.jan.supabase.common.ui.icons.delete
 
 @Composable
 fun MessageCard(message: Message, own: Boolean, modifier: Modifier, onDelete: () -> Unit) {
@@ -33,7 +32,7 @@ fun MessageCard(message: Message, own: Boolean, modifier: Modifier, onDelete: ()
             }
             if(own) {
                 IconButton(onClick = onDelete, modifier = Modifier.padding(2.dp)) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete message")
+                    Icon(delete, contentDescription = "Delete message")
                 }
             }
         }

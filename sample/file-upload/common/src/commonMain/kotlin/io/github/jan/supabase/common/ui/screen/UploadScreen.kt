@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.common.UploadState
 import io.github.jan.supabase.common.UploadViewModel
 import io.github.jan.supabase.common.ui.components.UploadCard
+import io.github.jan.supabase.common.ui.icons.close
+import io.github.jan.supabase.common.ui.icons.upload_file
 import io.github.jan.supabase.common.ui.utils.applyDragging
 import io.github.jan.supabase.storage.resumable.Fingerprint
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
@@ -85,7 +84,7 @@ fun UploadScreen(viewModel: UploadViewModel) {
                             IconButton(onClick = {
                                 viewModel.cancelUpload(it.fingerprint)
                             }) {
-                                Icon(Icons.Filled.Close, contentDescription = null)
+                                Icon(close, contentDescription = null)
                             }
                         }
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
@@ -131,7 +130,7 @@ fun UploadScreen(viewModel: UploadViewModel) {
                 verticalArrangement = Arrangement.Center
             ) {
                 Image(
-                    Icons.Filled.UploadFile,
+                    upload_file,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp).padding(10.dp)
                 )
@@ -147,7 +146,7 @@ fun UploadScreen(viewModel: UploadViewModel) {
         FloatingActionButton({
             fileLauncher.launch()
         }, Modifier.padding(10.dp)) {
-            Icon(Icons.Filled.UploadFile, contentDescription = null)
+            Icon(upload_file, contentDescription = null)
         }
     }
 

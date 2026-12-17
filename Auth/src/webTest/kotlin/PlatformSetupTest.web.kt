@@ -89,7 +89,7 @@ class PlatformSetupTest {
         auth.setupPlatform()
         assertIs<SessionStatus.Authenticated>(auth.sessionStatus.value)
         assertEquals(session, (auth.sessionStatus.value as SessionStatus.Authenticated).session.copy(expiresAt = expiresAt))
-        assertTrue { changedUrl }
+        assertTrue(changedUrl)
     }
 
     @Test
@@ -112,7 +112,7 @@ class PlatformSetupTest {
             assertEquals("Description (Error)", errorEvent.errorDescription)
         }
         assertIs<SessionStatus.NotAuthenticated>(auth.sessionStatus.value)
-        assertTrue { changedUrl }
+        assertTrue(changedUrl)
     }
 
     @Test
@@ -135,7 +135,7 @@ class PlatformSetupTest {
             assertEquals("Description (Error)", errorEvent.errorDescription)
         }
         assertIs<SessionStatus.NotAuthenticated>(auth.sessionStatus.value)
-        assertTrue { changedUrl }
+        assertTrue(changedUrl)
     }
 
     @Test
@@ -164,7 +164,7 @@ class PlatformSetupTest {
         auth.setupPlatform()
         assertIs<SessionStatus.Authenticated>(auth.sessionStatus.value)
         assertEquals(session, (auth.sessionStatus.value as SessionStatus.Authenticated).session)
-        assertTrue { changedUrl }
+        assertTrue(changedUrl)
     }
 
     @Test
@@ -187,7 +187,7 @@ class PlatformSetupTest {
             assertEquals("Description (Error)", errorEvent.errorDescription)
         }
         assertIs<SessionStatus.NotAuthenticated>(auth.sessionStatus.value)
-        assertTrue { changedUrl }
+        assertTrue(changedUrl)
     }
 
     @Test

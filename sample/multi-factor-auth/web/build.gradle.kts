@@ -11,12 +11,12 @@ version = "1.0-SNAPSHOT"
 
 kotlin {
     applyDefaultHierarchyTemplate()
-    js(IR) {
+    js {
         browser()
         binaries.executable()
     }
     sourceSets {
-        val jsMain by getting {
+        jsMain {
             dependencies {
                 implementation(project(":sample:multi-factor-auth:common"))
             }

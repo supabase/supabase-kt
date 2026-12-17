@@ -1,6 +1,5 @@
 package io.github.jan.supabase.common.ui.icons
 
-import androidx.compose.material.icons.Icons
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType.Companion.NonZero
 import androidx.compose.ui.graphics.SolidColor
@@ -11,7 +10,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 //From SimpleIcons https://github.com/DevSrSouza/compose-icons/
-val Icons.Filled.Google: ImageVector
+val Google: ImageVector
     get() {
         if (_google != null) {
             return _google!!

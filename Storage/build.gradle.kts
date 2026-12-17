@@ -32,7 +32,7 @@ kotlin {
                 implementation(libs.turbine)
             }
         }
-        val settingsMain by getting {
+        named("settingsMain") {
             dependencies {
                 api(libs.bundles.multiplatform.settings)
             }

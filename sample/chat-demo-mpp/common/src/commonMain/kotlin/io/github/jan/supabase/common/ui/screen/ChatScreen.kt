@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +32,8 @@ import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.common.ChatViewModel
 import io.github.jan.supabase.common.ui.components.MessageCard
 import io.github.jan.supabase.common.ui.components.PasswordChangeDialog
+import io.github.jan.supabase.common.ui.icons.logout
+import io.github.jan.supabase.common.ui.icons.send
 import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,7 +76,7 @@ fun ChatScreen(viewModel: ChatViewModel, user: UserInfo) {
                 viewModel.createMessage(message)
                 message = ""
             }, enabled = message.isNotBlank()) {
-                Icon(Icons.AutoMirrored.Filled.Send, "Send")
+                Icon(send, "Send")
             }
         }
     }
@@ -90,7 +89,7 @@ fun ChatScreen(viewModel: ChatViewModel, user: UserInfo) {
                 viewModel.disconnectFromRealtime()
                 viewModel.logout()
             }, modifier = Modifier.padding(5.dp)) {
-                Icon(Icons.AutoMirrored.Filled.Logout, "Logout")
+                Icon(logout, "Logout")
             }
             TextButton(
                 onClick = {

@@ -174,7 +174,7 @@ import kotlin.time.Duration
             try {
                 _websocket.load()?.let {
                     while(it.hasIncomingMessages) {
-                        val frame = it.receive() ?: return@launch
+                        val frame = it.receive()
                         when(frame) {
                             is Frame.Binary -> {
                                 if(config.vsn == RealtimeProtocolVersion.V1) {
