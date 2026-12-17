@@ -133,7 +133,7 @@ open class AuthConfigDefaults : MainConfig(), AuthDependentPluginConfig, CustomS
     override var requireValidSession: Boolean = false
 
     /**
-     * A [JwkCache] is used to
+     * Caches the project's JWK Set for [Auth.getClaims]. Defaults to [SharedJwkCache], which all clients in the process share.
      */
     var jwkCache: JwkCache = SharedJwkCache
 

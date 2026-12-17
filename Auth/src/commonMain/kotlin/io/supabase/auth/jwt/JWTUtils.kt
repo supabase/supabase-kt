@@ -19,7 +19,10 @@ data class JWTData(
 @SupabaseInternal
 object JWTUtils {
 
-    val JWT_JSON_INSTANCE = Json { isLenient = true }
+    val JWT_JSON_INSTANCE = Json {
+        isLenient = true
+        ignoreUnknownKeys = true
+    }
     val BASE64_INSTANCE = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
 
     fun decodeJwt(jwt: String): JWTData {

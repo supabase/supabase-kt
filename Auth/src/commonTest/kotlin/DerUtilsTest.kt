@@ -1,6 +1,8 @@
 import io.supabase.auth.jwt.JWK
 import io.supabase.auth.jwt.ecJwkToDer
-import io.supabase.auth.jwt.ecdsaRawToDer
+import io.supabase.auth.jwt.JWTUtils
+import io.supabase.auth.jwt.P256_OID
+import io.supabase.auth.jwt.P521_OID
 import io.supabase.auth.jwt.rsaJwkToDer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -48,7 +50,7 @@ class DerUtilsTest {
         """.trimIndent()
 
         val jwk = JWK(Json.decodeFromString<JsonObject>(ecJwkJson))
-        val der = ecJwkToDer(jwk)
+        val der = ecJwkToDer(jwk, P256_OID)
 
         assertEquals(0x30.toByte(), der[0], "DER should start with SEQUENCE tag")
 
@@ -61,51 +63,20 @@ class DerUtilsTest {
     }
 
     @Test
-    fun testEcdsaRawToDer() {
-        val r = ByteArray(32) { (it + 1).toByte() }
-        val s = ByteArray(32) { (it + 33).toByte() }
-        val rawSignature = r + s
+    fun testP521JwkToDer() {
+        val x = ByteArray(66) { 0x01 }
+        val y = ByteArray(66) { 0x02 }
+        val jwk = JWK(Json.decodeFromString<JsonObject>("""
+            {"kty": "EC", "crv": "P-521", "x": "${JWTUtils.BASE64_INSTANCE.encode(x)}", "y": "${JWTUtils.BASE64_INSTANCE.encode(y)}"}
+        """.trimIndent()))
 
-        val der = ecdsaRawToDer(rawSignature)
+        val der = ecJwkToDer(jwk, P521_OID)
 
         assertEquals(0x30.toByte(), der[0], "DER should start with SEQUENCE tag")
-        assertEquals(0x02.toByte(), der[2], "First element should be INTEGER tag for r")
-        assertTrue(der.size >= rawSignature.size + 6, "DER should include tags and lengths overhead")
-    }
-
-    @Test
-    fun testEcdsaRawToDerWithLeadingHighBit() {
-        val r = ByteArray(32) { 0xFF.toByte() }
-        val s = ByteArray(32) { 0x7F.toByte() }
-        val rawSignature = r + s
-
-        val der = ecdsaRawToDer(rawSignature)
-
-        assertTrue(der.size >= 70, "DER should handle high bit padding")
-        assertEquals(0x30.toByte(), der[0], "DER should start with SEQUENCE tag")
-    }
-
-    @Test
-    fun testEcdsaRawToDerPreservesComponents() {
-        val r = byteArrayOf(0x01, 0x02, 0x03, 0x04)
-        val s = byteArrayOf(0x05, 0x06, 0x07, 0x08)
-        val rawSignature = r + s
-
-        val der = ecdsaRawToDer(rawSignature)
-
-        assertTrue(der.containsSubArray(r), "DER should contain r component")
-        assertTrue(der.containsSubArray(s), "DER should contain s component")
-    }
-
-    @Test
-    fun testAsn1LengthEncodingShort() {
-        val r = ByteArray(4) { 0x01 }
-        val s = ByteArray(4) { 0x02 }
-        val rawSignature = r + s
-
-        val der = ecdsaRawToDer(rawSignature)
-
-        assertEquals(14, der.size, "Short form length should be used for small signatures")
+        assertEquals(0x81.toByte(), der[1], "DER should use the long form length for a P-521 key")
+        assertEquals(der.size - 3, der[2].toInt() and 0xFF)
+        assertTrue(der.containsSubArray(P521_OID), "DER should contain P-521 curve OID")
+        assertTrue(der.containsSubArray(byteArrayOf(0x04) + x + y), "DER should contain the uncompressed point")
     }
 
     private fun ByteArray.containsSubArray(sub: ByteArray): Boolean {

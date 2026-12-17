@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 
 /**
@@ -52,9 +53,26 @@ data class JwtHeader(
     val kid: String? = null,
     val typ: String? = null
 ) {
-    enum class Algorithm {
-        RS256, ES256, HS256
+
+    /**
+     * The `alg` of a JWT header. Any value is accepted, including ones this SDK cannot verify locally.
+     */
+    @Serializable
+    @JvmInline
+    value class Algorithm(val value: String) {
+
+        override fun toString(): String = value
+
+        companion object {
+            val RS256 = Algorithm("RS256")
+            val ES256 = Algorithm("ES256")
+            val ES384 = Algorithm("ES384")
+            val ES512 = Algorithm("ES512")
+            val HS256 = Algorithm("HS256")
+        }
+
     }
+
 }
 
 class JwtPayload(
