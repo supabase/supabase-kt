@@ -61,7 +61,7 @@ private fun addLifecycleCallbacks(auth: Auth) {
             auth.logger.d { "Cancelling auto refresh because app is switching to the background" }
             scope.launch {
                 auth.stopAutoRefreshForCurrentSession()
-                auth.setSessionStatus(SessionStatus.Initializing)
+                auth.resetSessionStatusForBackground()
             }
         }
     }
