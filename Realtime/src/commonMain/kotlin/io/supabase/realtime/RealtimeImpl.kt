@@ -29,6 +29,7 @@ import io.ktor.websocket.readBytes
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -48,6 +49,7 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.fetchAndIncrement
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -76,6 +78,9 @@ import kotlin.time.Duration
     )
     private val mutex = Mutex()
     private val isReconnecting = AtomicBoolean(false)
+    private val reconnectJob = AtomicReference<Job?>(null)
+    // A connection attempt in progress can't be cancelled, so it checks this to see that disconnect() was called
+    private val disconnectCount = AtomicInt(0)
     private val _accessToken = AtomicReference<String?>(null)
     val accessToken get() = _accessToken.load()
     private var heartbeatJob: Job? = null
@@ -100,15 +105,25 @@ import kotlin.time.Duration
 
     override suspend fun connect() = connect(false)
 
-    private suspend fun connect(reconnect: Boolean): Unit = mutex.withLock {
+    private suspend fun connect(reconnect: Boolean) {
+        val disconnects = disconnectCount.load()
+        mutex.withLock { connectLocked(reconnect, disconnects) }
+    }
+
+    private suspend fun connectLocked(reconnect: Boolean, disconnects: Int) {
         if (reconnect) {
             delay(config.reconnectDelay)
             logger.d { "Reconnecting..." }
         }
-        if (status.value == Realtime.Status.CONNECTED) return
+        if (status.value == Realtime.Status.CONNECTED || disconnectCount.load() != disconnects) return
         _status.value = Realtime.Status.CONNECTING
         try {
-            _websocket.store(websocketFactory.create(websocketUrl))
+            val websocket = websocketFactory.create(websocketUrl)
+            if(disconnectCount.load() != disconnects) {
+                websocket.disconnect()
+                return
+            }
+            _websocket.store(websocket)
             heartbeatRef.store(NO_HEARTBEAT)
             _status.value = Realtime.Status.CONNECTED
             logger.i { "Connected to realtime websocket!" }
@@ -127,7 +142,9 @@ import kotlin.time.Duration
             if(reconnect) {
                 isReconnecting.store(false)
             }
-            reconnect()
+            if(disconnectCount.load() == disconnects) {
+                reconnect()
+            }
         }
     }
 
@@ -221,13 +238,21 @@ import kotlin.time.Duration
     }
 
     override fun disconnect() {
+        disconnectCount.incrementAndFetch()
+        reconnectJob.exchange(null)?.cancel()
+        isReconnecting.store(false)
+        closeWebsocket(reconnecting = false)
+    }
+
+    // When reconnecting, channels rejoin afterwards, so a blocking subscribe() keeps waiting
+    private fun closeWebsocket(reconnecting: Boolean) {
         logger.d { "Closing websocket connection" }
         messageJob?.cancel()
         heartbeatJob?.cancel()
         _websocket.load()?.disconnect()
         _websocket.store(null)
         for ((_, channel) in subscriptions) {
-            channel.updateStatus(RealtimeChannel.Status.UNSUBSCRIBED)
+            if(reconnecting) channel.connectionLost() else channel.updateStatus(RealtimeChannel.Status.UNSUBSCRIBED)
         }
         _status.value = Realtime.Status.DISCONNECTED
     }
@@ -299,8 +324,11 @@ import kotlin.time.Duration
 
     // Also a channel that's still joining, so that its join timeout or pending rejoin doesn't add it back
     private suspend fun leave(channel: RealtimeChannel) {
-        if(channel.status.value == RealtimeChannel.Status.SUBSCRIBED || channel.status.value == RealtimeChannel.Status.SUBSCRIBING) {
-            channel.unsubscribe()
+        when(channel.status.value) {
+            RealtimeChannel.Status.SUBSCRIBED, RealtimeChannel.Status.SUBSCRIBING -> channel.unsubscribe()
+            // Lost its connection, and won't rejoin now, so a blocking subscribe() stops waiting
+            RealtimeChannel.Status.UNSUBSCRIBED -> channel.updateStatus(RealtimeChannel.Status.UNSUBSCRIBED)
+            RealtimeChannel.Status.UNSUBSCRIBING -> Unit
         }
     }
 
@@ -403,10 +431,12 @@ import kotlin.time.Duration
 
     private fun reconnect() {
         if(isReconnecting.compareAndSet(expectedValue = false, newValue = true)) {
-            scope.launch {
-                disconnect()
+            val job = scope.launch(start = CoroutineStart.LAZY) {
+                closeWebsocket(reconnecting = true)
                 connect(true)
             }
+            reconnectJob.store(job)
+            job.start()
         }
     }
 

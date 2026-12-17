@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -80,6 +81,8 @@ internal class RealtimeChannelImpl(
     private val joinRef = AtomicReference<String?>(null)
     private val rejoinJob = AtomicReference<Job?>(null)
     private val joinTimeoutJob = AtomicReference<Job?>(null)
+    // Why the channel stopped trying to join, which ends a blocking subscribe(). Not set after a lost connection: the channel rejoins once the client reconnects
+    private val joinEnded = MutableStateFlow<JoinEnded?>(null)
 
     private suspend fun accessToken() = realtimeImpl.config.accessToken(supabaseClient) ?: realtimeImpl.accessToken
 
@@ -93,19 +96,25 @@ internal class RealtimeChannelImpl(
 
     override suspend fun subscribe(blockUntilSubscribed: Boolean) {
         cancelRejoin()
+        joinEnded.value = null
         join(blockUntilSubscribed)
     }
 
     @OptIn(SupabaseInternal::class)
     private suspend fun join(blockUntilSubscribed: Boolean) {
-        if(realtimeImpl.status.value != Realtime.Status.CONNECTED) {
-            if(!realtimeImpl.config.connectOnSubscribe) error("You can't subscribe to a channel while the realtime client is not connected. Did you forget to call `realtime.connect()`?")
-            realtimeImpl.connect()
-            // If connect fails, it will schedule a retry, wait for the connection
-            realtimeImpl.status.first { it == Realtime.Status.CONNECTED }
-        }
+        val connected = realtimeImpl.status.value == Realtime.Status.CONNECTED
+        if(!connected && !realtimeImpl.config.connectOnSubscribe) error("You can't subscribe to a channel while the realtime client is not connected. Did you forget to call `realtime.connect()`?")
+        // Before connecting, so that disconnect() can end the join
         if(!realtimeImpl.subscriptions.containsKey(topic)) {
             realtime.addChannel(this)
+        }
+        if(!connected) {
+            realtimeImpl.connect()
+            // If connect fails, it will schedule a retry, wait for the connection
+            awaitConnection()?.let {
+                if(blockUntilSubscribed) throw it.exception()
+                return
+            }
         }
         val initialWebsocket = realtime.websocket
         if(checkWebsocket(initialWebsocket, "Not connected to websocket while trying to subscribe")) return
@@ -141,11 +150,20 @@ internal class RealtimeChannelImpl(
         realtimeImpl.send(
             RealtimeMessage(topic, RealtimeChannel.CHANNEL_EVENT_JOIN, joinConfigObject, websocket.makeRef(), joinRef.load())
         )
-        if (blockUntilSubscribed) {
-            val finalStatus = status.first { it != RealtimeChannel.Status.SUBSCRIBING }
-            if (finalStatus != RealtimeChannel.Status.SUBSCRIBED) error("Channel $topic failed to subscribe or was unsubscribed while joining")
-        }
+        if (blockUntilSubscribed) awaitSubscribed()?.let { throw it.exception() }
     }
+
+    // Both wait for state, so an outcome that comes before they start waiting isn't missed
+
+    // Null once the client is connected, or why the channel stopped trying to join before that
+    private suspend fun awaitConnection(): JoinEnded? = combine(realtimeImpl.status, joinEnded) { status, ended ->
+        (status == Realtime.Status.CONNECTED) to ended
+    }.first { (connected, ended) -> connected || ended != null }.let { (connected, ended) -> if(connected) null else ended }
+
+    // Null once the channel is subscribed, or why it stopped trying to join before that
+    private suspend fun awaitSubscribed(): JoinEnded? = combine(status, joinEnded) { status, ended ->
+        (status == RealtimeChannel.Status.SUBSCRIBED) to ended
+    }.first { (subscribed, ended) -> subscribed || ended != null }.let { (subscribed, ended) -> if(subscribed) null else ended }
 
     @OptIn(ExperimentalContracts::class)
     private fun checkWebsocket(websocket: RealtimeWebsocket?, message: String): Boolean {
@@ -248,7 +266,7 @@ internal class RealtimeChannelImpl(
         val currentAttempt = joinAttempt.incrementAndFetch()
         if(currentAttempt >= realtime.config.maxAttempts) {
             logger.e { "Failed to rejoin channel $topic after $currentAttempt attempts. Giving up." }
-            updateStatus(RealtimeChannel.Status.UNSUBSCRIBED)
+            updateStatus(RealtimeChannel.Status.UNSUBSCRIBED, JoinEnded("Channel $topic failed to subscribe after $currentAttempt attempts", error))
             return
         }
         scheduleRejoin()
@@ -450,7 +468,13 @@ internal class RealtimeChannelImpl(
         awaitClose { callbackManager.removeCallbackById(id) }
     }
 
-    override fun updateStatus(status: RealtimeChannel.Status) {
+    override fun updateStatus(status: RealtimeChannel.Status) =
+        updateStatus(status, JoinEnded("Channel $topic was unsubscribed before it was subscribed", null))
+
+    override fun connectionLost() = updateStatus(RealtimeChannel.Status.UNSUBSCRIBED, joinEnd = null)
+
+    // joinEnd ends a blocking subscribe() when the channel becomes unsubscribed. It's null after a lost connection.
+    private fun updateStatus(status: RealtimeChannel.Status, joinEnd: JoinEnded?) {
         when(status) {
             RealtimeChannel.Status.SUBSCRIBED -> {
                 // A late answer to a join that's being retried. A joined channel still rejoins after a channel error.
@@ -462,6 +486,8 @@ internal class RealtimeChannelImpl(
                 joinAttempt.store(0)
                 cancelRejoin()
                 cancelJoinTimeout()
+                // Before the status, so that a blocking subscribe() sees why. The first reason is kept.
+                if(joinEnd != null) joinEnded.compareAndSet(null, joinEnd)
             }
             RealtimeChannel.Status.SUBSCRIBING -> Unit
         }
@@ -470,6 +496,11 @@ internal class RealtimeChannelImpl(
 
     private suspend fun resubscribe() {
         join(blockUntilSubscribed = false)
+    }
+
+    // Not the exception itself, so each blocking subscribe() throws one with its own stack trace
+    private class JoinEnded(val message: String, val error: RealtimeChannelError?) {
+        fun exception() = RealtimeChannelJoinException(message, error)
     }
 
     private companion object {
