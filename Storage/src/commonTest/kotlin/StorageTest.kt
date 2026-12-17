@@ -7,6 +7,7 @@ import io.supabase.storage.BucketSortColumn
 import io.supabase.storage.SortOrder
 import io.supabase.storage.Storage
 import io.supabase.storage.resumable.MemoryResumableCache
+import io.supabase.storage.resumable.ResumableClientImpl
 import io.supabase.storage.storage
 import io.supabase.testing.assertMethodIs
 import io.supabase.testing.assertPathIs
@@ -26,6 +27,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.time.Clock
 
 class StorageTest {
