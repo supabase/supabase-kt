@@ -3,8 +3,11 @@ package io.github.jan.supabase.common
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -12,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.auth.status.SessionStatus
-import io.github.jan.supabase.common.ui.components.AlertDialog
 import io.github.jan.supabase.common.ui.screen.LoginScreen
 import io.github.jan.supabase.common.ui.screen.MfaScreen
 
@@ -38,9 +40,15 @@ fun App(viewModel: AppViewModel) {
     }
 
     if(loginAlert != null) {
-        AlertDialog(loginAlert!!) {
-            viewModel.loginAlert.value = null
-        }
+        AlertDialog(
+            text = { Text(loginAlert!!) },
+            onDismissRequest = { viewModel.loginAlert.value = null },
+            confirmButton = {
+                TextButton(onClick = { viewModel.loginAlert.value = null }) {
+                    Text("Ok")
+                }
+            }
+        )
     }
 
 }

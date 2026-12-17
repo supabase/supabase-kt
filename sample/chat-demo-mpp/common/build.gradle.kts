@@ -1,8 +1,5 @@
-@file:OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
-
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 
 plugins {
     id(libs.plugins.kotlin.multiplatform.get().pluginId)
@@ -25,7 +22,6 @@ kotlin {
             }
         }
     }
-    compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
     configuredAndroidTarget(JvmTarget.JVM_11)
     jvmToolchain(11)
     jvm("desktop") {
@@ -33,7 +29,7 @@ kotlin {
             jvmTarget = JvmTarget.JVM_11
         }
     }
-    js(IR) {
+    js {
         browser()
     }
     listOf(
@@ -46,45 +42,46 @@ kotlin {
         }
     }
     sourceSets {
-        val commonMain by getting {
+        commonMain {
             dependencies {
-                api(compose.runtime)
-                api(compose.foundation)
-                api(compose.material3)
-                api(compose.materialIconsExtended)
+                api(libs.compose.runtime)
+                api(libs.compose.foundation)
+                api(libs.compose.material3)
+                api(libs.compose.material.icons.extended)
                 api(libs.supabase.released.auth)
                 api(libs.supabase.released.postgrest)
                 api(libs.supabase.released.realtime)
                 api(libs.compose.auth)
                 api(libs.compose.auth.ui)
                 api(libs.koin.core)
+                api(libs.koin.core.viewmodel)
+                api(libs.androidx.lifecycle.viewmodel)
             }
         }
-        val jvmAndAndroidMain by getting {
+        named("jvmAndAndroidMain") {
             dependencies {
                 api(libs.ktor.client.cio)
             }
         }
-        val androidMain by getting {
+        androidMain {
             dependencies {
                 api(libs.androidx.compat)
                 api(libs.androidx.core)
                 api(libs.koin.android)
-                api(libs.androidx.lifecycle.viewmodel.ktx)
                 api(libs.androidx.lifecycle.viewmodel.compose)
             }
         }
-        val desktopMain by getting {
+        named("desktopMain") {
             dependencies {
-                api(compose.preview)
+                api(libs.compose.ui.tooling.preview)
             }
         }
-        val jsMain by getting {
+        jsMain {
             dependencies {
                 api(libs.ktor.client.js)
             }
         }
-        val iosMain by getting {
+        iosMain {
             dependencies {
                 api(libs.ktor.client.ios)
             }

@@ -1,6 +1,5 @@
-@file:OptIn(ExperimentalComposeLibrary::class, ExperimentalKotlinGradlePluginApi::class)
+@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
 
-import org.jetbrains.compose.ExperimentalComposeLibrary
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -36,37 +35,37 @@ kotlin {
             }
         }
     }
-    compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
     sourceSets {
-        val commonMain by getting {
+        commonMain {
             dependencies {
-                api(compose.runtime)
-                api(compose.foundation)
-                api(compose.material3)
-                api(compose.materialIconsExtended)
+                api(libs.compose.runtime)
+                api(libs.compose.foundation)
+                api(libs.compose.material3)
+                api(libs.compose.material.icons.extended)
                 api(libs.supabase.released.storage)
                 api(libs.koin.core)
+                api(libs.koin.core.viewmodel)
+                api(libs.androidx.lifecycle.viewmodel)
                 api(libs.filekit.core)
                 api(libs.filekit.compose)
             }
         }
-        val nonJsMain by getting {
+        named("nonJsMain") {
             dependencies {
                 api(libs.ktor.client.cio)
             }
         }
-        val androidMain by getting {
+        androidMain {
             dependencies {
                 api(libs.androidx.compat)
                 api(libs.androidx.core)
                 api(libs.koin.android)
-                api(libs.androidx.lifecycle.viewmodel.ktx)
                 api(libs.androidx.lifecycle.viewmodel.compose)
             }
         }
-        val desktopMain by getting {
+        named("desktopMain") {
             dependencies {
-                api(compose.preview)
+                api(libs.compose.ui.tooling.preview)
             }
         }
     }
