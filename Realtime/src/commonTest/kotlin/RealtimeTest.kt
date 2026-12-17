@@ -18,7 +18,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalCoroutinesApi::class) // test-scheduler time control
+@OptIn(ExperimentalCoroutinesApi::class)
 class RealtimeTest {
 
     @Test
