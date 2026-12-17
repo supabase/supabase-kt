@@ -290,12 +290,17 @@ import kotlin.time.Duration
     }
 
     override suspend fun removeChannel(channel: RealtimeChannel) {
-        if(channel.status.value == RealtimeChannel.Status.SUBSCRIBED) {
-            channel.unsubscribe()
-        }
+        leave(channel)
         _subscriptions.remove(channel.topic)
         if(subscriptions.isEmpty() && config.disconnectOnNoSubscriptions) {
             schedulePendingDisconnect()
+        }
+    }
+
+    // Also a channel that's still joining, so that its join timeout or pending rejoin doesn't add it back
+    private suspend fun leave(channel: RealtimeChannel) {
+        if(channel.status.value == RealtimeChannel.Status.SUBSCRIBED || channel.status.value == RealtimeChannel.Status.SUBSCRIBING) {
+            channel.unsubscribe()
         }
     }
 
@@ -322,11 +327,7 @@ import kotlin.time.Duration
     }
 
     override suspend fun removeAllChannels() {
-        _subscriptions.forEach { (_, it) ->
-            if(it.status.value == RealtimeChannel.Status.SUBSCRIBED) {
-                it.unsubscribe()
-            }
-        }
+        _subscriptions.forEach { (_, it) -> leave(it) }
         _subscriptions.clear()
         if(config.disconnectOnNoSubscriptions) {
             logger.d { "No more subscriptions, disconnecting from realtime websocket." }

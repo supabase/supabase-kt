@@ -46,9 +46,12 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 import kotlin.reflect.KClass
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal class RealtimeChannelImpl(
     override val realtime: Realtime,
@@ -56,6 +59,7 @@ internal class RealtimeChannelImpl(
     private val broadcastJoinConfig: BroadcastJoinConfig,
     private val presenceJoinConfig: PresenceJoinConfig,
     private val isPrivate: Boolean,
+    private val postgresChangesOptions: PostgresChangesOptions?,
 ) : RealtimeChannel {
 
     override val logger: SupabaseLogger = realtime.logger.appendTag(" [$topic$]")
@@ -72,9 +76,10 @@ internal class RealtimeChannelImpl(
     private val httpClient = realtimeImpl.supabaseClient.httpClient
     private val userPresenceEnabled = presenceJoinConfig.enabled
 
-    internal val joinAttempt = AtomicInt(0)
+    private val joinAttempt = AtomicInt(0)
     private val joinRef = AtomicReference<String?>(null)
     private val rejoinJob = AtomicReference<Job?>(null)
+    private val joinTimeoutJob = AtomicReference<Job?>(null)
 
     private suspend fun accessToken() = realtimeImpl.config.accessToken(supabaseClient) ?: realtimeImpl.accessToken
 
@@ -120,7 +125,7 @@ internal class RealtimeChannelImpl(
         }
         val postgrestChanges = clientChanges.toList()
         presenceJoinConfig.enabled = shouldEnablePresence()
-        val joinConfig = RealtimeJoinPayload(RealtimeJoinConfig(broadcastJoinConfig, presenceJoinConfig, postgrestChanges, isPrivate))
+        val joinConfig = RealtimeJoinPayload(RealtimeJoinConfig(broadcastJoinConfig, presenceJoinConfig, postgrestChanges, isPrivate, postgresChangesOptions))
         val joinPayload = Json.encodeToJsonElement(joinConfig).jsonObject
         val joinConfigObject = buildJsonObject {
             putJsonObject(joinPayload)
@@ -131,11 +136,14 @@ internal class RealtimeChannelImpl(
         logger.d { "Subscribing to channel with body $joinPayload" }
         val websocket = realtime.websocket
         if(checkWebsocket(websocket, "Not connected to websocket while trying to subscribe")) return
+        // Before sending, so that a reply handled while send() returns can cancel it
+        startJoinTimeout()
         realtimeImpl.send(
             RealtimeMessage(topic, RealtimeChannel.CHANNEL_EVENT_JOIN, joinConfigObject, websocket.makeRef(), joinRef.load())
         )
-        if(blockUntilSubscribed) {
-            status.first { it == RealtimeChannel.Status.SUBSCRIBED }
+        if (blockUntilSubscribed) {
+            val finalStatus = status.first { it != RealtimeChannel.Status.SUBSCRIBING }
+            if (finalStatus != RealtimeChannel.Status.SUBSCRIBED) error("Channel $topic failed to subscribe or was unsubscribed while joining")
         }
     }
 
@@ -219,6 +227,8 @@ internal class RealtimeChannelImpl(
     }
 
     override fun scheduleRejoin() {
+        // The join failed, so it can't also time out
+        cancelJoinTimeout()
         logger.d { "Rejoining channel $topic in ${realtime.config.rejoinDelay}" }
         val job = realtimeImpl.scope.launch(start = CoroutineStart.LAZY) {
             delay(realtime.config.rejoinDelay)
@@ -230,6 +240,42 @@ internal class RealtimeChannelImpl(
 
     private fun cancelRejoin() {
         rejoinJob.exchange(null)?.cancel()
+    }
+
+    // Reports the error, then rejoins until maxAttempts is reached
+    internal fun rejoinAfter(error: RealtimeChannelError) {
+        callbackManager.triggerError(error)
+        val currentAttempt = joinAttempt.incrementAndFetch()
+        if(currentAttempt >= realtime.config.maxAttempts) {
+            logger.e { "Failed to rejoin channel $topic after $currentAttempt attempts. Giving up." }
+            updateStatus(RealtimeChannel.Status.UNSUBSCRIBED)
+            return
+        }
+        scheduleRejoin()
+    }
+
+    private fun startJoinTimeout() {
+        val timeout = joinTimeout()
+        val job = realtimeImpl.scope.launch(start = CoroutineStart.LAZY) {
+            delay(timeout)
+            if(status.value != RealtimeChannel.Status.SUBSCRIBING) return@launch
+            if (!joinTimeoutJob.compareAndSet(coroutineContext[Job], null)) return@launch
+            logger.e { "No reply to the join of channel $topic within $timeout" }
+            rejoinAfter(RealtimeChannelError(RealtimeChannelError.Type.TIMED_OUT, null, null))
+        }
+        joinTimeoutJob.exchange(job)?.cancel()
+        job.start()
+    }
+
+    private fun cancelJoinTimeout() {
+        joinTimeoutJob.exchange(null)?.cancel()
+    }
+
+    internal fun joinTimeout(): Duration {
+        val options = postgresChangesOptions
+        if(options?.wait != true || clientChanges.isEmpty()) return realtime.config.timeout
+        // Outlast the server holding the join until the postgres changes subscription is set up
+        return maxOf(realtime.config.timeout, (options.timeout ?: POSTGRES_CHANGES_WAIT_TIMEOUT) + POSTGRES_CHANGES_WAIT_ERROR_GRACE)
     }
 
     override suspend fun unsubscribe() {
@@ -367,6 +413,13 @@ internal class RealtimeChannelImpl(
         awaitClose { callbackManager.removeCallbackById(id) }
     }
 
+    override fun errorFlow(): Flow<RealtimeChannelError> = callbackFlow {
+        val id = callbackManager.addErrorCallback {
+            trySend(it)
+        }
+        awaitClose { callbackManager.removeCallbackById(id) }
+    }
+
   /*  override fun <T : Any> RealtimeChannel.broadcastFlowInternal(type: KType, event: String): Flow<T> = callbackFlow {
         val id = callbackManager.addBroadcastCallback(event) {
             val decodedValue = try {
@@ -399,8 +452,17 @@ internal class RealtimeChannelImpl(
 
     override fun updateStatus(status: RealtimeChannel.Status) {
         when(status) {
-            RealtimeChannel.Status.SUBSCRIBED -> joinAttempt.store(0)
-            RealtimeChannel.Status.UNSUBSCRIBING, RealtimeChannel.Status.UNSUBSCRIBED -> cancelRejoin()
+            RealtimeChannel.Status.SUBSCRIBED -> {
+                // A late answer to a join that's being retried. A joined channel still rejoins after a channel error.
+                if(_status.value == RealtimeChannel.Status.SUBSCRIBING) cancelRejoin()
+                joinAttempt.store(0)
+                cancelJoinTimeout()
+            }
+            RealtimeChannel.Status.UNSUBSCRIBING, RealtimeChannel.Status.UNSUBSCRIBED -> {
+                joinAttempt.store(0)
+                cancelRejoin()
+                cancelJoinTimeout()
+            }
             RealtimeChannel.Status.SUBSCRIBING -> Unit
         }
         _status.value = status
@@ -408,6 +470,13 @@ internal class RealtimeChannelImpl(
 
     private suspend fun resubscribe() {
         join(blockUntilSubscribed = false)
+    }
+
+    private companion object {
+        // The Realtime server's default for postgres_changes_options.timeout
+        val POSTGRES_CHANGES_WAIT_TIMEOUT = 15.seconds
+        // The time the server takes to reject the join after waiting
+        val POSTGRES_CHANGES_WAIT_ERROR_GRACE = 10.seconds
     }
 
 }
