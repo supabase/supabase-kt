@@ -227,7 +227,7 @@ import kotlin.time.Duration
         _websocket.load()?.disconnect()
         _websocket.store(null)
         for ((_, channel) in subscriptions) {
-            channel.updateStatus(RealtimeChannel.Status.UNSUBSCRIBED)
+            channel.teardown()
         }
         _status.value = Realtime.Status.DISCONNECTED
     }

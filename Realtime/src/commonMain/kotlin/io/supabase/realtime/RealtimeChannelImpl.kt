@@ -88,7 +88,8 @@ internal class RealtimeChannelImpl(
 
     override fun teardown() {
         updateStatus(RealtimeChannel.Status.UNSUBSCRIBED)
-        callbackManager.reset()
+        cancelJoinTimeout()
+        cancelRejoin()
     }
 
     override suspend fun subscribe(blockUntilSubscribed: Boolean) {
@@ -138,15 +139,9 @@ internal class RealtimeChannelImpl(
         if(checkWebsocket(websocket, "Not connected to websocket while trying to subscribe")) return
         // Before sending, so that a reply handled while send() returns can cancel it
         startJoinTimeout()
-        try {
-            realtimeImpl.send(
-                RealtimeMessage(topic, RealtimeChannel.CHANNEL_EVENT_JOIN, joinConfigObject, websocket.makeRef(), joinRef.load())
-            )
-        } catch(e: Throwable) {
-            currentCoroutineContext().ensureActive()
-            logger.e(e) { "Error while sending join message for channel $topic" }
-            cancelJoinTimeout()
-        }
+        realtimeImpl.send(
+            RealtimeMessage(topic, RealtimeChannel.CHANNEL_EVENT_JOIN, joinConfigObject, websocket.makeRef(), joinRef.load())
+        )
         if (blockUntilSubscribed) {
             val finalStatus = status.first { it != RealtimeChannel.Status.SUBSCRIBING }
             if (finalStatus != RealtimeChannel.Status.SUBSCRIBED) error("Channel $topic failed to subscribe or was unsubscribed while joining")
