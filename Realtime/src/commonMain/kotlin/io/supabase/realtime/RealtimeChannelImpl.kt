@@ -143,11 +143,13 @@ internal class RealtimeChannelImpl(
                 RealtimeMessage(topic, RealtimeChannel.CHANNEL_EVENT_JOIN, joinConfigObject, websocket.makeRef(), joinRef.load())
             )
         } catch(e: Throwable) {
+            currentCoroutineContext().ensureActive()
             logger.e(e) { "Error while sending join message for channel $topic" }
             cancelJoinTimeout()
         }
-        if(blockUntilSubscribed) {
-            status.first { it == RealtimeChannel.Status.SUBSCRIBED }
+        if (blockUntilSubscribed) {
+            val finalStatus = status.first { it != RealtimeChannel.Status.SUBSCRIBING }
+            if (finalStatus != RealtimeChannel.Status.SUBSCRIBED) error("Channel $topic failed to subscribe or was unsubscribed while joining")
         }
     }
 
