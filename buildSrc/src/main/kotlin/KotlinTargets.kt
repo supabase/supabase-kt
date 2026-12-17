@@ -13,18 +13,21 @@ fun KotlinMultiplatformExtension.iosTargets() {
     iosSimulatorArm64()
 }
 
+@Suppress("DEPRECATION")
 fun KotlinMultiplatformExtension.watchosTargets() {
     watchosArm64()
     watchosX64()
     watchosSimulatorArm64()
 }
 
+@Suppress("DEPRECATION")
 fun KotlinMultiplatformExtension.tvosTargets() {
     tvosX64()
     tvosArm64()
     tvosSimulatorArm64()
 }
 
+@Suppress("DEPRECATION")
 fun KotlinMultiplatformExtension.macosTargets() {
     macosX64()
     macosArm64()
@@ -107,7 +110,6 @@ fun KotlinMultiplatformExtension.wasmJsTarget() {
     }
 }
 
-@OptIn(ExperimentalWasmDsl::class)
 fun KotlinMultiplatformExtension.allTargets() {
     jvmTargets()
     jsTarget()

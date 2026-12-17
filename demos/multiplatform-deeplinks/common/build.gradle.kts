@@ -16,7 +16,7 @@ kotlin {
     }
     android()
     sourceSets {
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 api(compose.runtime)
                 api(compose.foundation)
@@ -26,12 +26,12 @@ kotlin {
                 api(libs.koin.core)
             }
         }
-        val nonJsMain by creating {
+        create("nonJsMain") {
             dependencies {
                 api(libs.ktor.cio)
             }
         }
-        val androidMain by getting {
+        androidMain {
             dependsOn(nonJsMain)
             dependencies {
                 api(libs.androidx.compat)
@@ -41,7 +41,7 @@ kotlin {
                 api(libs.androidx.lifecycle.viewmodel.compose)
             }
         }
-        val desktopMain by getting {
+        named("desktopMain") {
             dependsOn(nonJsMain)
             dependencies {
                 api(compose.preview)

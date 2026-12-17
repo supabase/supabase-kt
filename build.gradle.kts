@@ -72,6 +72,7 @@ tasks.register("detektAll") {
 configure(allprojects.filter { it.parent?.name == "sample" }) {
     val children = this.childProjects
     this.tasks.register("buildAll") {
+        description = "Builds all samples"
         children.values.forEach { child ->
             this.dependsOn(child.tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>())
         }
