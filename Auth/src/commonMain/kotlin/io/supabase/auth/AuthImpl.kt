@@ -93,6 +93,7 @@ import kotlin.time.Instant
 
 private const val SESSION_REFRESH_THRESHOLD = 0.8
 private val JWKS_TTL = 10.minutes
+private const val JWKS_PATH = ".well-known/jwks.json"
 @Suppress("MagicNumber") // see #631
 private val SIGN_OUT_IGNORE_CODES = listOf(401, 403, 404)
 @Suppress("MagicNumber") // see #1260
@@ -467,15 +468,16 @@ internal class AuthImpl(
     private suspend fun fetchJwk(kid: String, jwks: List<JWK>): JWK? {
         jwks.find { it.kid == kid }?.let { return it } // try to fetch in the supplied jwks
         val now = Clock.System.now()
-        config.jwkCache.get()?.let { entry -> // try to fetch from local cache
+        val jwksUrl = resolveUrl(JWKS_PATH)
+        config.jwkCache.get(jwksUrl)?.let { entry -> // try to fetch from local cache
             val jwk = entry.jwks.find { jwk -> jwk.kid == kid }
             if(jwk != null && entry.cachedAt + JWKS_TTL > now) return jwk
         }
-        val response = unauthenticatedApi.get(".well-known/jwks.json").safeBody<JsonObject>() // fetch from the api
+        val response = unauthenticatedApi.get(JWKS_PATH).safeBody<JsonObject>() // fetch from the api
         val keysArray = response["keys"]?.jsonArray
         if(!response.containsKey("keys") || keysArray?.isEmpty() ?: true) return null
         val keys = keysArray.map { JWK(it.jsonObject) }
-        config.jwkCache.set(JwkCacheEntry(
+        config.jwkCache.set(jwksUrl, JwkCacheEntry(
             keys,
             now
         ))

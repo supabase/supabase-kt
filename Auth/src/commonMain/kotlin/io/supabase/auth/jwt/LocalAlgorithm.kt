@@ -16,14 +16,14 @@ import kotlin.coroutines.cancellation.CancellationException
 
 internal enum class LocalAlgorithm(
     val algorithm: JwtHeader.Algorithm,
-    val kty: String,
+    val kty: JWK.KeyType,
     val crv: String?,
     val signatureSize: Int?,
 ) {
-    RS256(JwtHeader.Algorithm.RS256, "RSA", null, null),
-    ES256(JwtHeader.Algorithm.ES256, "EC", "P-256", 64),
-    ES384(JwtHeader.Algorithm.ES384, "EC", "P-384", 96),
-    ES512(JwtHeader.Algorithm.ES512, "EC", "P-521", 132);
+    RS256(JwtHeader.Algorithm.RS256, JWK.KeyType.RSA, null, null),
+    ES256(JwtHeader.Algorithm.ES256, JWK.KeyType.EC, "P-256", 64),
+    ES384(JwtHeader.Algorithm.ES384, JWK.KeyType.EC, "P-384", 96),
+    ES512(JwtHeader.Algorithm.ES512, JWK.KeyType.EC, "P-521", 132);
 
     companion object {
 
@@ -34,7 +34,7 @@ internal enum class LocalAlgorithm(
          * Returns null if the key cannot be bound to an algorithm this SDK verifies locally.
          */
         fun boundFrom(jwk: JWK): LocalAlgorithm? {
-            val kty = jwk.getParamOrNull<String>("kty")
+            val kty = jwk.getParamOrNull<JWK.KeyType>("kty")
             val crv = jwk.getParamOrNull<String>("crv")
             val inferred = entries.find { it.kty == kty && (it.crv == null || it.crv == crv) } ?: return null
             return inferred.takeIf { jwk.alg == null || jwk.alg == it.algorithm.value }

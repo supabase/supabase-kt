@@ -53,9 +53,13 @@ To fix it, upgrade that dependency to a version built on supabase-kt 4.0.0. You 
 ./gradlew :app:dependencies | grep io.github.jan-tennert.supabase
 ```
 
-### `JwtHeader.Algorithm` is no longer an enum
+### `JwtHeader.Algorithm` and `JWK.KeyType` are no longer enums
 
-`JwtHeader.Algorithm` is now a value class that holds any `alg`, so `getClaims` no longer fails on tokens signed with an algorithm the SDK doesn't know. The constants (`JwtHeader.Algorithm.RS256`, `ES256`, ...) still exist. Replace `alg.name` with `alg.value`, and add an `else` branch to a `when` over the algorithm.
+`JwtHeader.Algorithm` and `JWK.KeyType` are now value classes that hold any value, so `getClaims` no longer fails on a token or key the SDK doesn't know. The constants (`JwtHeader.Algorithm.RS256`, `JWK.KeyType.EC`, ...) still exist. Replace `.name` with `.value`, and add an `else` branch to a `when` over them.
+
+### `JwkCache` is keyed by the JWK Set URL
+
+`SharedJwkCache` used to hold a single JWK Set for every client in the process, so clients of different projects saw each other's keys. `JwkCache.get` and `JwkCache.set` now take the URL of the JWK Set as their first parameter. A custom `JwkCache` must store one entry per URL.
 
 # Migrating from version 2.X to 3.0.0
 

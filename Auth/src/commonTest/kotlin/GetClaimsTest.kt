@@ -8,6 +8,7 @@ import io.supabase.auth.jwt.JWTUtils
 import io.supabase.auth.jwt.JwkCache
 import io.supabase.auth.jwt.JwkCacheEntry
 import io.supabase.auth.jwt.JwtHeader
+import io.supabase.auth.jwt.SharedJwkCache
 import io.supabase.auth.minimalConfig
 import io.supabase.testing.createMockedSupabaseClient
 import io.supabase.testing.pathAfterVersion
@@ -18,6 +19,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.random.Random
+import kotlin.time.Instant
 
 class GetClaimsTest {
 
@@ -28,10 +31,10 @@ class GetClaimsTest {
             install(Auth) {
                 minimalConfig()
                 jwkCache = object : JwkCache {
-                    private var entry: JwkCacheEntry? = null
-                    override suspend fun get() = entry
-                    override suspend fun set(entry: JwkCacheEntry) {
-                        this.entry = entry
+                    private val entries = mutableMapOf<String, JwkCacheEntry>()
+                    override suspend fun get(jwksUrl: String) = entries[jwksUrl]
+                    override suspend fun set(jwksUrl: String, entry: JwkCacheEntry) {
+                        entries[jwksUrl] = entry
                     }
                 }
             }
@@ -115,6 +118,48 @@ class GetClaimsTest {
         val claims = getClaims(token("""{"alg":"EdDSA","kid":"es384-key","x5t":"thumbprint","typ":"JWT"}"""))
         assertEquals("JWT", claims.header.typ)
         assertTrue(userRequested)
+    }
+
+    @Test
+    fun testSharedJwkCacheIsNotSharedAcrossProjects() = runTest {
+        val projectA = "https://${Random.nextLong().toULong()}.supabase.co"
+        val projectB = "https://${Random.nextLong().toULong()}.supabase.co"
+        val jwksRequests = mutableListOf<String>()
+        fun client(url: String, jwks: String) = createMockedSupabaseClient(
+            supabaseUrl = url,
+            configuration = { install(Auth) { minimalConfig() } }
+        ) {
+            when (it.url.pathAfterVersion()) {
+                "/.well-known/jwks.json" -> {
+                    jwksRequests += it.url.host
+                    respondJson(jwks)
+                }
+                "/user" -> {
+                    userRequested = true
+                    respondJson("""{"id": "id", "aud": "aud"}""")
+                }
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+
+        client(projectA, JWKS).auth.getClaims(ES384_JWT) { allowExpired = true }
+        assertFalse(userRequested)
+
+        client(projectB, """{"keys": []}""").auth.getClaims(ES384_JWT) { allowExpired = true }
+        assertTrue(userRequested, "A token must not verify against the keys of another project")
+        assertEquals(listOf(projectA, projectB).map { it.removePrefix("https://") }, jwksRequests)
+    }
+
+    @Test
+    fun testSharedJwkCacheKeepsEntriesPerUrl() = runTest {
+        val entryA = JwkCacheEntry(emptyList(), Instant.fromEpochSeconds(1))
+        val entryB = JwkCacheEntry(emptyList(), Instant.fromEpochSeconds(2))
+        val urlA = "https://${Random.nextLong().toULong()}.supabase.co/auth/v1/.well-known/jwks.json"
+        val urlB = "https://${Random.nextLong().toULong()}.supabase.co/auth/v1/.well-known/jwks.json"
+        SharedJwkCache.set(urlA, entryA)
+        SharedJwkCache.set(urlB, entryB)
+        assertEquals(entryA, SharedJwkCache.get(urlA))
+        assertEquals(entryB, SharedJwkCache.get(urlB))
     }
 
     private fun token(header: String) =
