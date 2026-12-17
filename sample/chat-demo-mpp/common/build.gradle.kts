@@ -74,7 +74,7 @@ kotlin {
         }
         named("desktopMain") {
             dependencies {
-                api(compose.preview)
+                api(libs.compose.preview)
             }
         }
         jsMain {

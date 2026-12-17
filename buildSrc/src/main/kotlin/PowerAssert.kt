@@ -9,7 +9,7 @@ fun Project.applyPowerAssertConfiguration() {
 
     extensions.configure<PowerAssertGradleExtension>(PowerAssertGradleExtension::class.java) {
         functions.addAll(
-            listOf("kotlin.assert", "kotlin.test.assertTrue(kotlin.String?, () -> String)", "kotlin.test.assertEquals",
+            listOf("kotlin.assert", "kotlin.test.assertTrue", "kotlin.test.assertEquals",
                 "kotlin.test.assertNull", "kotlin.test.assertIs", "kotlin.test.assertContentContains",
                 "kotlin.test.assertContains")
         )

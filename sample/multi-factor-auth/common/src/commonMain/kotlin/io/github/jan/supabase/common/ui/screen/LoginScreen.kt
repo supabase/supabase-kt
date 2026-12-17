@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.common.AppViewModel
 import io.github.jan.supabase.common.ui.components.GoogleButton
 import io.github.jan.supabase.common.ui.components.PasswordField
+import io.github.jan.supabase.common.ui.icons.mail
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,7 +53,7 @@ fun LoginScreen(viewModel: AppViewModel) {
                 imeAction = ImeAction.Next
             ),
             keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
-            leadingIcon = { Icon(Icons.Filled.Mail, "Mail") },
+            leadingIcon = { Icon(mail, "Mail") },
         )
         PasswordField(
             password = password,

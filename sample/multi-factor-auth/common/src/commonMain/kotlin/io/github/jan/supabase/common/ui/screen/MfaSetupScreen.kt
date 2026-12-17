@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -29,6 +27,7 @@ import io.github.jan.supabase.auth.mfa.FactorType
 import io.github.jan.supabase.auth.mfa.MfaFactor
 import io.github.jan.supabase.common.AppViewModel
 import io.github.jan.supabase.common.ui.components.QRCode
+import io.github.jan.supabase.common.ui.icons.content_copy
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +68,7 @@ private fun FactorScreen(enrolledFactor: MfaFactor<FactorType.TOTP.Response>, vi
         IconButton({
             clipboard.setText(AnnotatedString(enrolledFactor.data.secret))
         }) {
-            Icon(Icons.Filled.ContentCopy, null)
+            Icon(content_copy, null)
         }
     }
     var code by remember { mutableStateOf("") }
