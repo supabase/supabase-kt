@@ -52,7 +52,7 @@ internal suspend fun JWK.verifySignature(algorithm: LocalAlgorithm, data: ByteAr
         signatureVerifier(algorithm)
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
         return null
     }
     if (algorithm.signatureSize != null && signature.size != algorithm.signatureSize) return false
