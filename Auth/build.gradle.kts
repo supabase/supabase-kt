@@ -2,6 +2,9 @@ plugins {
    // alias(libs.plugins.complete.kotlin)
     id(libs.plugins.kotlin.multiplatform.get().pluginId)
     id(libs.plugins.android.kotlin.multiplatform.library.get().pluginId)
+    id(libs.plugins.dokka.get().pluginId)
+    alias(libs.plugins.kotlinx.plugin.serialization)
+    id(libs.plugins.maven.publish.get().pluginId)
 }
 
 description = "Extends supabase-kt with a Auth Client"
@@ -41,7 +44,7 @@ kotlin {
     }
     allTargets()
     sourceSets {
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 addModules(SupabaseModule.SUPABASE)
              //   implementation(libs.krypto)
@@ -52,31 +55,31 @@ kotlin {
                 implementation(libs.crypto.optimal)
             }
         }
-        val desktopMain by getting {
+        named("desktopMain") {
             dependencies {
                 api(libs.ktor.server.core)
                 api(libs.ktor.server.cio)
             }
         }
-        val settingsMain by getting {
+        named("settingsMain") {
             dependencies {
                 api(libs.bundles.multiplatform.settings)
             }
         }
-        val commonTest by getting {
+        commonTest {
             dependencies {
                 implementation(libs.bundles.testing)
                 implementation(libs.turbine)
                 implementation(project(":test-common"))
             }
         }
-        val androidMain by getting {
+        androidMain {
             dependencies {
                 api(libs.androidx.startup.runtime)
                 api(libs.androidx.browser)
             }
         }
-        val webMain by getting {
+        webMain {
             dependencies {
                 api(libs.kotlinx.browser)
             }

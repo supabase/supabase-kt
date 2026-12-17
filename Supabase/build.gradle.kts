@@ -8,7 +8,7 @@ plugins {
     id(libs.plugins.maven.publish.get().pluginId)
 }
 
-val buildConfigGenerator by tasks.registering(Sync::class) {
+val buildConfigGenerator = tasks.register<Sync>("buildConfigGenerator") {
 
     from(
         resources.text.fromString(

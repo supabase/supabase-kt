@@ -1,13 +1,10 @@
-@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
-
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockMismatchReport
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
 
 val excludedModules = listOf("plugins", "serializers", "test-common", "integration-test")
 
-private val libraryFilter = { withFilter: Boolean ->
-    allprojects.filter { it.name !in excludedModules && !it.path.contains("sample") && if(withFilter) true else it.name != "bom" && it.name != it.rootProject.name }
+private val libraryFilter = { withBom: Boolean ->
+    allprojects.filter { it != rootProject && it.name !in excludedModules && !it.path.contains("sample") && (withBom || it.name != "bom") }
 }
 
 fun libraryModules(withBom: Boolean = true, init: Project.() -> Unit) = configure(
@@ -16,13 +13,8 @@ fun libraryModules(withBom: Boolean = true, init: Project.() -> Unit) = configur
 )
 
 plugins {
-    id(libs.plugins.kotlin.multiplatform.get().pluginId) apply false
-    id(libs.plugins.android.kotlin.multiplatform.library.get().pluginId) apply false
-    id(libs.plugins.detekt.get().pluginId) apply false
     id(libs.plugins.dokka.get().pluginId)
     alias(libs.plugins.kotlinx.plugin.serialization) apply false
-    id(libs.plugins.maven.publish.get().pluginId) apply false
-    id(libs.plugins.power.assert.get().pluginId) apply false
 }
 
 allprojects {
@@ -39,15 +31,13 @@ dependencies {
 }
 
 libraryModules {
-    apply(plugin = "org.jetbrains.dokka")
-    apply(plugin = "org.jetbrains.kotlin.plugin.serialization")
-    apply(plugin = "com.vanniktech.maven.publish")
-
     group = extra["base-group"].toString()
     version = supabaseVersion
 
-    applyPublishing()
-    declareLegacyCapabilities()
+    pluginManager.withPlugin("com.vanniktech.maven.publish") {
+        applyPublishing()
+        declareLegacyCapabilities()
+    }
 }
 
 val reportMerge = tasks.register<io.gitlab.arturbosch.detekt.report.ReportMergeTask>("reportMerge") {
@@ -56,7 +46,9 @@ val reportMerge = tasks.register<io.gitlab.arturbosch.detekt.report.ReportMergeT
 }
 
 libraryModules(false) {
-    applyDokkaWithConfiguration()
+    pluginManager.withPlugin("org.jetbrains.dokka") {
+        applyDokkaWithConfiguration()
+    }
     applyPowerAssertConfiguration()
     applyDetektWithConfiguration(reportMerge)
 }
@@ -72,6 +64,7 @@ tasks.register("detektAll") {
 configure(allprojects.filter { it.parent?.name == "sample" }) {
     val children = this.childProjects
     this.tasks.register("buildAll") {
+        description = "Compiles the Kotlin code of every module in this sample"
         children.values.forEach { child ->
             this.dependsOn(child.tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>())
         }
