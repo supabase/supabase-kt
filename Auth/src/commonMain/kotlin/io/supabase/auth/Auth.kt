@@ -439,11 +439,12 @@ interface Auth : MainPlugin<AuthConfig>, CustomSerializationPlugin {
      * Exchanges a code for a session. Used when using the [FlowType.PKCE] flow
      * @param code The code to exchange
      * @param saveSession Whether to save the session in storage
+     * @param flowId The ID of the PKCE flow
      * @throws RestException or one of its subclasses if receiving an error response. If the error response contains a error code, an [AuthRestException] will be thrown which can be used to easier identify the problem.
      * @throws HttpRequestTimeoutException if the request timed out
      * @throws HttpRequestException on network related issues
      */
-    suspend fun exchangeCodeForSession(code: String, saveSession: Boolean = true): UserSession
+    suspend fun exchangeCodeForSession(code: String, saveSession: Boolean = true, flowId: String ? = null): UserSession
 
     /**
      * Starts auto refreshing the current session
