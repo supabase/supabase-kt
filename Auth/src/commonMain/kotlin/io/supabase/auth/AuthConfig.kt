@@ -115,7 +115,7 @@ open class AuthConfigDefaults : MainConfig(), AuthDependentPluginConfig, CustomS
      * `false`, the last known status (e.g. [SessionStatus.Authenticated]) is kept while auto-refresh
      * is paused, avoiding that transient state.
      *
-     * Only has an effect when [enableLifecycleCallbacks] is `true`. Currently only supported on Android.
+     * Only has an effect when [enableLifecycleCallbacks] is `true`. Currently only supported on Android and iOS.
      */
     var resetStatusOnBackground: Boolean = true
 
