@@ -34,7 +34,7 @@ class CallbackManagerTest {
             called = true
         }
         cm.triggerBroadcast(RealtimeBroadcast("", expectedEvent, BroadcastPayload.Json(expectedPayload)))
-        assertTrue { called }
+        assertTrue(called)
         cm.removeCallbackById(id)
         called = false
         cm.triggerBroadcast(RealtimeBroadcast("", expectedEvent, BroadcastPayload.Json(expectedPayload)))
@@ -54,7 +54,7 @@ class CallbackManagerTest {
             called = true
         }
         cm.triggerSystem(RealtimeSystemPayload("system", "ok", "Message!", "myChannel"))
-        assertTrue { called }
+        assertTrue(called)
         cm.removeCallbackById(id)
         called = false
         cm.triggerSystem(RealtimeSystemPayload("system", "ok", "Message!", "myChannel"))
@@ -76,9 +76,9 @@ class CallbackManagerTest {
             assertEquals(expectedLeaves, it.leaves)
             called = true
         }
-        assertTrue { cm.hasPresenceCallback() }
+        assertTrue(cm.hasPresenceCallback())
         cm.triggerPresenceDiff(expectedJoins, expectedLeaves)
-        assertTrue { called }
+        assertTrue(called)
         cm.removeCallbackById(id)
         called = false
         assertFalse { cm.hasPresenceCallback() }
@@ -162,7 +162,7 @@ class CallbackManagerTest {
             }
             var called = false
             val id = cm.addPostgresCallback(joinConfig) {
-                assertTrue { it.shouldBeCalled(event) }
+                assertTrue(it.shouldBeCalled(event))
                 if(it is HasRecord) {
                     assertEquals(expectedRecord, it.record)
                 }
@@ -173,7 +173,7 @@ class CallbackManagerTest {
             }
             cm.setServerChanges(listOf(joinConfig))
             cm.triggerPostgresChange(listOf(id.value), actionFromEvent(event, expectedRecord, expectedOldRecord))
-            assertTrue { called }
+            assertTrue(called)
             called = false
             if(event != "*") {
                 cm.triggerPostgresChange(listOf(2), actionFromEvent(events.filter { it != event && it != "*" }.random(), expectedRecord, expectedOldRecord))

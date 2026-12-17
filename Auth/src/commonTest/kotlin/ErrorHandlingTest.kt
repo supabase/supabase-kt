@@ -127,7 +127,7 @@ class ErrorHandlingTest {
             url.parameters[it]
         }
 
-        assertTrue { handled }
+        assertTrue(handled)
         assertIs<SessionStatus.NotAuthenticated>(supabase.auth.sessionStatus.value)
         supabase.auth.events.test {
             val event = expectMostRecentItem()

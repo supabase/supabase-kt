@@ -18,22 +18,23 @@ kotlin {
     jvmToolchain(8)
     androidTarget()
     sourceSets {
-        commonMain {
+        val commonMain by getting {
             dependencies {
-                api(libs.compose.runtime)
-                api(libs.compose.foundation)
-                api(libs.compose.material3)
+                api(compose.runtime)
+                api(compose.foundation)
+                api(compose.material3)
+                api(compose.materialIconsExtended)
                 api(libs.bundles.supabase)
                 api(libs.koin.core)
-                implementation(libs.accompanist.webview)
+                implementation("com.google.accompanist:accompanist-webview:0.31.1-alpha")
             }
         }
-        create("nonJsMain") {
+        val nonJsMain by creating {
             dependencies {
                 api(libs.ktor.cio)
             }
         }
-        androidMain {
+        val androidMain by getting {
             dependsOn(nonJsMain)
             dependencies {
                 api(libs.androidx.compat)

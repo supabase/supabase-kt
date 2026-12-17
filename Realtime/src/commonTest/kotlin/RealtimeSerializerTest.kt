@@ -94,7 +94,7 @@ class RealtimeSerializerTest {
         assertEquals("room1", decoded.topic)
         assertEquals("shout", decoded.event)
         assertTrue(decoded.payload is BroadcastPayload.Binary)
-        assertContentEquals(originalPayload, (decoded.payload as BroadcastPayload.Binary).data)
+        assertContentEquals(originalPayload, decoded.payload.data)
     }
 
     @Test
@@ -117,7 +117,7 @@ class RealtimeSerializerTest {
         assertEquals("chat", decoded.topic)
         assertEquals("msg", decoded.event)
         assertTrue(decoded.payload is BroadcastPayload.Json)
-        assertEquals("hello", (decoded.payload as BroadcastPayload.Json).value.jsonObject["msg"]?.jsonPrimitive?.content)
+        assertEquals("hello", decoded.payload.value.jsonObject["msg"]?.jsonPrimitive?.content)
     }
 
     @Test

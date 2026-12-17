@@ -9,6 +9,7 @@ fun KotlinMultiplatformExtension.defaultConfig() {
         languageSettings.optIn("io.supabase.annotations.SupabaseExperimental")
         languageSettings.optIn("kotlin.time.ExperimentalTime")
         languageSettings.optIn("kotlin.concurrent.atomics.ExperimentalAtomicApi")
+        languageSettings.optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
     }
     compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
     applyDefaultHierarchyTemplate()

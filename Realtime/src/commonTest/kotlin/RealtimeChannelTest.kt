@@ -18,7 +18,6 @@ import io.supabase.realtime.channel
 import io.supabase.realtime.currentPresences
 import io.supabase.realtime.postgresChangeFlow
 import io.supabase.realtime.realtime
-import io.ktor.util.encodeBase64
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.launchIn
@@ -33,6 +32,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -44,7 +44,11 @@ import kotlin.time.Duration.Companion.seconds
 
 val EXAMPLE_JWT = buildString {
     append(JWTUtils.encodeToBase64Url(Json.encodeToString(JwtHeader(JwtHeader.Algorithm.HS256))) + ".")
-    append(buildJsonObject { put("exp", Clock.System.now().epochSeconds + 500) }.toString().encodeBase64())
+    append(
+        Base64.encode(
+            buildJsonObject { put("exp", Clock.System.now().epochSeconds + 500) }.toString().encodeToByteArray()
+        )
+    )
     append("." + JWTUtils.encodeToBase64Url("test"))
 }
 
@@ -213,7 +217,7 @@ class RealtimeChannelTest {
             createTestClient(
                 wsHandler = { i, o ->
                     handleSubscribe(i, o, channelId) {
-                        assertTrue { it.config.presence.enabled }
+                        assertTrue(it.config.presence.enabled)
                     }
                     for(i in 0..amount) {
                         o.sendPresence(
@@ -260,7 +264,7 @@ class RealtimeChannelTest {
             createTestClient(
                 wsHandler = { i, o ->
                     handleSubscribe(i, o, channelId) {
-                        assertTrue { it.config.broadcast.replicationReady }
+                        assertTrue(it.config.broadcast.replicationReady)
                     }
                     o.sendSystem("channelId", "extension", "Message!", "ok")
                 },
@@ -387,7 +391,7 @@ class RealtimeChannelTest {
                     }
                     // Joins again without leaving: the server replaces the join
                     handleSubscribe(i, o, channelId) {
-                        assertTrue { it.config.presence.enabled }
+                        assertTrue(it.config.presence.enabled)
                     }
                 },
                 realtimeConfig = {
@@ -420,7 +424,7 @@ class RealtimeChannelTest {
             createTestClient(
                 wsHandler = { i, o ->
                     handleSubscribe(i, o, channelId) {
-                        assertTrue { it.config.presence.enabled }
+                        assertTrue(it.config.presence.enabled)
                     }
                     // Send presence join for user1 and user2, then leave for user1
                     o.sendPresence(

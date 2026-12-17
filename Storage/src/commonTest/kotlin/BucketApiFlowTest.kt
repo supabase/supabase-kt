@@ -28,7 +28,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ByteReadChannel
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.io.readByteArray
 import kotlinx.coroutines.test.runTest
@@ -183,7 +183,7 @@ class BucketApiFlowTest {
             assertIs<DownloadStatus.Success>(terminal) //When streaming to a channel, no ByteData is emitted
             awaitComplete()
         }
-        assertContentEquals(expectedData, channel.readRemaining().readByteArray(), "Channel data should be [1, 2, 3]")
+        assertContentEquals(expectedData, channel.readBuffer().readByteArray(), "Channel data should be [1, 2, 3]")
     }
 
     //Drains all progress statuses (a channel download may emit several) and returns the last

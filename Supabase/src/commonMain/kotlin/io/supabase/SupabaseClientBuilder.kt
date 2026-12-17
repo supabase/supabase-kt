@@ -152,7 +152,6 @@ class SupabaseClientBuilder @PublishedApi internal constructor(
      * **Warning:** This is an internal function and should only be used if you know what you are doing. You don't have to specify the HTTP client engine, it will be automatically set by Ktor.
      */
     @SupabaseInternal
-    @SupabaseDsl
     fun httpConfig(block: @SupabaseDsl HttpClientConfig<*>.() -> Unit) {
         httpConfigOverrides.add(block)
     }
@@ -162,7 +161,6 @@ class SupabaseClientBuilder @PublishedApi internal constructor(
      *
      * Plugins can be either retrieved by calling [PluginManager.getPlugin] within your [SupabaseClient] instance or by using the corresponding **SupabaseClient.plugin** extension property.
      */
-    @SupabaseDsl
     fun <Config, PluginInstance : SupabasePlugin<Config>, Provider : SupabasePluginProvider<Config, PluginInstance>> install(plugin: Provider, init: @SupabaseDsl Config.() -> Unit = {}) {
         val config = plugin.createConfig(init)
         plugin.setup(this, config)
