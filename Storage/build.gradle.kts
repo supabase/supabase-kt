@@ -37,6 +37,11 @@ kotlin {
                 api(libs.bundles.multiplatform.settings)
             }
         }
+        androidMain {
+            dependencies {
+                implementation(libs.androidx.startup.runtime)
+            }
+        }
     }
 }
 
