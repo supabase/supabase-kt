@@ -10,6 +10,16 @@ val supabase = createSupabaseClient(supabaseUrl, supabaseKey) {
     defaultLogLevel = LogLevel.DEBUG
 }
 ```
+
+To send the logs somewhere else, such as Timber or SLF4J, set a `logWriter`:
+```kotlin
+val supabase = createSupabaseClient(supabaseUrl, supabaseKey) {
+    defaultLogLevel = LogLevel.DEBUG
+    logWriter = LogWriter { level, tag, message, throwable ->
+        // write the message
+    }
+}
+```
     
 
 ### Reading the logs on iOS

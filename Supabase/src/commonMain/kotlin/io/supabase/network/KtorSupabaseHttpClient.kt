@@ -43,7 +43,7 @@ class KtorSupabaseHttpClient @SupabaseInternal constructor(
     /**
      * The logger of the HTTP Client
      */
-    val logger = supabase.logger.appendTag(" [Network]")
+    val logger = supabase.logger.child("Network")
     private val supabaseKey = supabase.supabaseKey
     private val osInformation = supabase.config.osInformation
 

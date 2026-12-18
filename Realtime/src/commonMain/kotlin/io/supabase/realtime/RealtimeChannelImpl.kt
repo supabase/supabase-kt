@@ -62,7 +62,7 @@ internal class RealtimeChannelImpl(
     private val postgresChangesOptions: PostgresChangesOptions?,
 ) : RealtimeChannel {
 
-    override val logger: SupabaseLogger = realtime.logger.appendTag(" [$topic$]")
+    override val logger: SupabaseLogger = realtime.logger.child(topic)
     private val realtimeImpl: RealtimeImpl = realtime as RealtimeImpl
     private val clientChanges = AtomicMutableList<PostgresJoinConfig>()
     @SupabaseInternal
