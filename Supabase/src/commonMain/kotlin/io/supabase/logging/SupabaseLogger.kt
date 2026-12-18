@@ -6,10 +6,10 @@ import io.supabase.annotations.SupabaseInternal
 import io.supabase.plugins.MainConfig
 
 /**
- * An interface for logging in Supabase plugins.
- * @param level The minimum log level to handle for this logger. If null, [SupabaseClient.DEFAULT_LOG_LEVEL] will be used.
- * @param processorFactory The factory to create another logger
+ * A logger used by the [SupabaseClient] and its plugins.
+ * @param level The minimum log level to handle for this logger
  * @param tag The tag of the logger, shown in the output
+ * @param processorFactory The factory used to create the [processor] for [level]
  */
 class SupabaseLogger(
     val level: LogLevel,
