@@ -1,7 +1,6 @@
 package io.supabase.plugins
 
 import io.supabase.SupabaseClient
-import io.supabase.SupabaseLoggingProcessorFactory
 import io.supabase.annotations.SupabaseInternal
 import io.supabase.buildUrl
 import io.supabase.exceptions.RestException
@@ -26,14 +25,9 @@ open class MainConfig {
     var jwtToken: String? = null
 
     /**
-     * The log level used by the logger of this plugin
+     * The log level used by the logger of this plugin. If null, [io.supabase.SupabaseClientBuilder.defaultLogLevel] is used.
      */
     var logLevel: LogLevel? = null
-
-    /**
-     * The logging factory used to create a logger for this plugin
-     */
-    var loggingFactory: SupabaseLoggingProcessorFactory? = null
 
 }
 

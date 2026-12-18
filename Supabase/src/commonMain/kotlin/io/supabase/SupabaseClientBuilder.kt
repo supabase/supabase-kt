@@ -2,9 +2,8 @@ package io.supabase
 
 import io.supabase.annotations.SupabaseDsl
 import io.supabase.annotations.SupabaseInternal
-import io.supabase.logging.KermitLoggingProcessor
 import io.supabase.logging.LogLevel
-import io.supabase.logging.SupabaseLoggingProcessor
+import io.supabase.logging.LogWriter
 import io.supabase.plugins.PluginManager
 import io.supabase.plugins.SupabasePlugin
 import io.supabase.plugins.SupabasePluginProvider
@@ -19,7 +18,6 @@ import kotlin.time.Duration.Companion.seconds
 
 internal typealias PluginProvider = (SupabaseClient) -> SupabasePlugin<*>
 internal typealias HttpConfigOverride = HttpClientConfig<*>.() -> Unit
-typealias SupabaseLoggingProcessorFactory = (level: LogLevel) -> SupabaseLoggingProcessor
 
 /**
  * Creates a new [SupabaseClient] with the given options.
@@ -63,12 +61,15 @@ class SupabaseClientBuilder @PublishedApi internal constructor(
      *
      * Can be overridden by the plugin's config
      */
-    var defaultLogLevel: LogLevel = LogLevel.INFO
+    var defaultLogLevel: LogLevel = LogLevel.WARNING
 
     /**
-     * The default logging factory. Used for creating a [SupabaseLoggingProcessor] using a specified [LogLevel]
+     * Where the client and all plugins write their log messages. Messages below the log level never reach it.
+     * Set it to [LogWriter.None] to turn logging off.
+     *
+     * Default: [LogWriter.Platform]
      */
-    var defaultLoggingFactory: SupabaseLoggingProcessorFactory = { level -> KermitLoggingProcessor(level) }
+    var logWriter: LogWriter = LogWriter.Platform
 
     /**
      * The default serializer used to serialize and deserialize custom data types.
@@ -126,8 +127,8 @@ class SupabaseClientBuilder @PublishedApi internal constructor(
             supabaseUrl = supabaseUrl.split("//").last(),
             supabaseKey = supabaseKey,
             loggingConfig = SupabaseLoggingConfig(
-                defaultLogLevel,
-                defaultLoggingFactory
+                defaultLogLevel = defaultLogLevel,
+                logWriter = logWriter
             ),
             networkConfig = SupabaseNetworkConfig(
                 useHTTPS = useHTTPS,

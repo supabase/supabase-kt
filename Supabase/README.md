@@ -64,3 +64,32 @@ val supabase = createSupabaseClient(
 //Access a plugin via the client
 val auth = supabase.auth
 ```
+
+# Logging
+
+The client and its plugins log at `LogLevel.WARNING` and above by default, to the platform's log (Logcat on Android, the unified logging system on Apple platforms, the console on JS and Wasm, standard output on the JVM).
+
+```kotlin
+val supabase = createSupabaseClient(supabaseUrl, supabaseKey) {
+    //Log more for every plugin
+    defaultLogLevel = LogLevel.DEBUG
+
+    //Or for one plugin only
+    install(Auth) {
+        logLevel = LogLevel.VERBOSE
+    }
+
+    //Send the logs somewhere else, for example Timber or SLF4J
+    logWriter = LogWriter { level, tag, message, throwable ->
+        //write the message
+    }
+}
+```
+
+To turn logging off, use `LogWriter.None`:
+
+```kotlin
+val supabase = createSupabaseClient(supabaseUrl, supabaseKey) {
+    logWriter = LogWriter.None
+}
+```
