@@ -53,6 +53,10 @@ To fix it, upgrade that dependency to a version built on supabase-kt 4.0.0. You 
 ./gradlew :app:dependencies | grep io.github.jan-tennert.supabase
 ```
 
+### Some dependencies are no longer exported
+
+Some libraries that supabase-kt used to expose as `api` dependencies are now `implementation` dependencies. If your code uses one of them and only got it transitively through supabase-kt, declare it as a dependency of your own.
+
 # Migrating from version 2.X to 3.0.0
 
 ### Ktor 3
