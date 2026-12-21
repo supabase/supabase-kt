@@ -24,9 +24,10 @@ class RetryTest {
 
     private var requestCount = 0
 
-    private fun configureClient(maxRetries: Int = 3): SupabaseClientBuilder.() -> Unit = {
+    private fun configureClient(maxRetries: Int = 3, random: Random = Random.Default): SupabaseClientBuilder.() -> Unit = {
         install(Postgrest) {
             this.maxRetries = maxRetries
+            this.random = random
         }
     }
 
@@ -170,10 +171,12 @@ class RetryTest {
     @Test
     fun testRetryOnNetworkError() = runTest {
         requestCount = 0
+        val requestTimes = mutableListOf<Long>()
         val supabase = createMockedSupabaseClient(
-            configuration = configureClient()
+            configuration = configureClient(random = Random(42))
         ) {
             requestCount++
+            requestTimes += testScheduler.currentTime
             if (requestCount < 2) {
                 throw RuntimeException("Connection reset")
             }
@@ -181,6 +184,8 @@ class RetryTest {
         }
         val result = supabase.from("test").select()
         assertEquals(2, requestCount, "Should retry on network error")
+        val waited = requestTimes[1] - requestTimes[0]
+        assertTrue(waited in 1L..1_000L, "A network error should wait the jittered first delay, 1 to 1000 ms, waited $waited ms")
     }
 
     @Test
@@ -221,7 +226,7 @@ class RetryTest {
     fun testZeroRetryAfterFallsBackToJitter() = runTest {
         requestCount = 0
         val supabase = createMockedSupabaseClient(
-            configuration = configureClient()
+            configuration = configureClient(random = Random(42))
         ) {
             requestCount++
             if (requestCount < 2) {
@@ -234,14 +239,14 @@ class RetryTest {
         supabase.from("test").select()
         assertEquals(2, requestCount)
         val waited = testScheduler.currentTime - start
-        assertTrue(waited <= 1_000L, "A zero Retry-After should use the jittered first wait, at most 1 s, waited $waited ms")
+        assertTrue(waited in 1L..1_000L, "A zero Retry-After should use the jittered first wait, 1 to 1000 ms, waited $waited ms")
     }
 
     @Test
     fun testPastRetryAfterDateFallsBackToJitter() = runTest {
         requestCount = 0
         val supabase = createMockedSupabaseClient(
-            configuration = configureClient()
+            configuration = configureClient(random = Random(42))
         ) {
             requestCount++
             if (requestCount < 2) {
@@ -258,12 +263,13 @@ class RetryTest {
         supabase.from("test").select()
         assertEquals(2, requestCount)
         val waited = testScheduler.currentTime - start
-        assertTrue(waited <= 1_000L, "A past Retry-After date should use the jittered first wait, at most 1 s, waited $waited ms")
+        assertTrue(waited in 1L..1_000L, "A past Retry-After date should use the jittered first wait, 1 to 1000 ms, waited $waited ms")
     }
 
     @Test
     fun testBackoffIsJitteredWithinBounds() = runTest {
         requestCount = 0
+        val requestTimes = mutableListOf<Long>()
         val supabase = createMockedSupabaseClient(
             configuration = {
                 install(Postgrest) {
@@ -273,17 +279,20 @@ class RetryTest {
             }
         ) {
             requestCount++
+            requestTimes += testScheduler.currentTime
             if (requestCount < 4) {
                 respond("Service Unavailable", HttpStatusCode.ServiceUnavailable)
             } else {
                 respond("[]")
             }
         }
-        val start = testScheduler.currentTime
         supabase.from("test").select()
         assertEquals(4, requestCount)
-        val waited = testScheduler.currentTime - start
-        assertTrue(waited <= 7_000L, "Waits should be within 1 s, 2 s and 4 s, waited $waited ms")
+        // Each retry must wait a nonzero jittered delay within its bound: 1 s, then 2 s, then 4 s.
+        listOf(1_000L, 2_000L, 4_000L).forEachIndexed { retry, bound ->
+            val waited = requestTimes[retry + 1] - requestTimes[retry]
+            assertTrue(waited in 1L..bound, "Retry ${retry + 1} should wait 1 to $bound ms, waited $waited ms")
+        }
     }
 
     private val now = Instant.parse("2015-10-21T07:27:30Z")
@@ -317,6 +326,24 @@ class RetryTest {
         assertNull(RestRequestExecutor.getRetryDelay(0, "Wed, 21 Oct 2015 07:29:00 GMT", random, now), "A date 90 s away")
         val jittered = RestRequestExecutor.getRetryDelay(0, null, random, now)
         assertTrue(jittered != null && jittered <= 1.seconds, "No Retry-After should use the jittered delay")
+    }
+
+    @Test
+    fun testParseRetryAfterHttpDateRoundsUpToWholeSeconds() {
+        val date = "Wed, 21 Oct 2015 07:28:00 GMT"
+        // 30.5 s before the date: rounded up to 31 s, so it is past the 30 s limit and ends the retries.
+        assertEquals(31L, RestRequestExecutor.parseRetryAfterSeconds(date, Instant.parse("2015-10-21T07:27:29.500Z")))
+        // 1.1 s before the date: rounded up to 2 s, so the retry does not land before the server's date.
+        assertEquals(2L, RestRequestExecutor.parseRetryAfterSeconds(date, Instant.parse("2015-10-21T07:27:58.900Z")))
+    }
+
+    @Test
+    fun testJitteredRetryDelayDoesNotOverflowAtHighAttempts() {
+        val random = Random(3)
+        for (attempt in listOf(54, 55, 60, 1_000)) {
+            val wait = RestRequestExecutor.getJitteredRetryDelay(attempt, random).inWholeMilliseconds
+            assertTrue(wait in 0L..30_000L, "attempt $attempt should wait at most the 30 s cap, waited $wait ms")
+        }
     }
 
     @Test

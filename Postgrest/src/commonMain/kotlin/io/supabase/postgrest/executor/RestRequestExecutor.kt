@@ -13,12 +13,14 @@ import kotlinx.coroutines.delay
 import kotlinx.datetime.format.DateTimeComponents
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlin.math.ceil
 import kotlin.math.pow
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 import kotlin.time.Instant
 
 @PublishedApi
@@ -32,6 +34,8 @@ internal data object RestRequestExecutor : RequestExecutor {
     private const val MAX_RETRY_AFTER_SECONDS = 30L
     private const val BASE_DELAY_MS = 1000L
     private const val BACKOFF_MULTIPLIER = 2.0
+    // 2^16 s is far past the 30 s cap; capping the exponent keeps the product from overflowing Long.
+    private const val MAX_BACKOFF_EXPONENT = 16
     private const val RETRY_COUNT_HEADER = "x-retry-count"
     // PostgREST wording varies by version ("The result contains 0 rows", "Results contain 2 rows, ..."),
     // but the matched row count always comes right before "row"/"rows".
@@ -113,12 +117,16 @@ internal data object RestRequestExecutor : RequestExecutor {
 
     /** A uniformly random delay in [0, min(30 s, 1 s * 2^attempt)], so clients that failed together spread out. */
     internal fun getJitteredRetryDelay(attempt: Int, random: Random): Duration {
-        val upperBoundMs = minOf(BASE_DELAY_MS * BACKOFF_MULTIPLIER.pow(attempt).toLong(), MAX_RETRY_DELAY_MS)
+        val upperBoundMs = minOf(
+            BASE_DELAY_MS * BACKOFF_MULTIPLIER.pow(minOf(attempt, MAX_BACKOFF_EXPONENT)).toLong(),
+            MAX_RETRY_DELAY_MS,
+        )
         return random.nextLong(upperBoundMs + 1).milliseconds
     }
 
     /**
-     * Reads a Retry-After value as delta-seconds or as an HTTP-date, in whole seconds. A date that has passed is 0.
+     * Reads a Retry-After value as delta-seconds or as an HTTP-date, in whole seconds. An HTTP-date is rounded up,
+     * so the retry never lands before the server's date. A date that has passed is 0.
      * Returns null when the value is neither, so the caller falls back to the jittered delay.
      */
     internal fun parseRetryAfterSeconds(value: String, now: Instant): Long? {
@@ -130,7 +138,7 @@ internal data object RestRequestExecutor : RequestExecutor {
         val date = runCatching {
             DateTimeComponents.Formats.RFC_1123.parse(trimmed).toInstantUsingOffset()
         }.getOrNull() ?: return null
-        return maxOf((date - now).inWholeSeconds, 0L)
+        return maxOf(ceil((date - now).toDouble(DurationUnit.SECONDS)).toLong(), 0L)
     }
 
 }
