@@ -1,6 +1,7 @@
 package io.supabase.integration
 
 import io.supabase.auth.auth
+import io.supabase.postgrest.Postgrest
 import io.supabase.postgrest.from
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerialName
@@ -154,5 +155,53 @@ class PostgrestIntegrationTest : IntegrationTestBase() {
 
         assertEquals(1, items.size)
         assertEquals(itemName, items.first().name)
+    }
+
+    @Serializable
+    data class ReservedColumnsRow(
+        val id: Long? = null,
+        val tag: String,
+        val limit: Int,
+        val order: Int
+    )
+
+    @Test
+    fun testDeleteFilteredOnLimitColumnRemovesOnlyMatchingRow() = runTest {
+        val client = createStatelessClient { install(Postgrest) }
+        val tag = "reserved-${System.nanoTime()}"
+        client.from("reserved_columns").insert(listOf(
+            ReservedColumnsRow(tag = tag, limit = 1, order = 10),
+            ReservedColumnsRow(tag = tag, limit = 2, order = 20)
+        ))
+
+        client.from("reserved_columns").delete {
+            filter {
+                eq("tag", tag)
+                eq("limit", 1)
+            }
+        }
+
+        val remaining = client.from("reserved_columns").select {
+            filter { eq("tag", tag) }
+        }.decodeList<ReservedColumnsRow>()
+        assertEquals(listOf(2), remaining.map { it.limit })
+    }
+
+    @Test
+    fun testSelectFilteredOnOrderColumn() = runTest {
+        val client = createStatelessClient { install(Postgrest) }
+        val tag = "reserved-order-${System.nanoTime()}"
+        client.from("reserved_columns").insert(listOf(
+            ReservedColumnsRow(tag = tag, limit = 1, order = 10),
+            ReservedColumnsRow(tag = tag, limit = 2, order = 20)
+        ))
+
+        val rows = client.from("reserved_columns").select {
+            filter {
+                eq("tag", tag)
+                gt("order", 10)
+            }
+        }.decodeList<ReservedColumnsRow>()
+        assertEquals(listOf(20), rows.map { it.order })
     }
 }
