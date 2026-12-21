@@ -12,6 +12,7 @@ import dev.whyoleg.cryptography.algorithms.SHA384
 import dev.whyoleg.cryptography.algorithms.SHA512
 import dev.whyoleg.cryptography.operations.SignatureVerifier
 import kotlinx.io.bytestring.ByteString
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.coroutines.cancellation.CancellationException
 
 internal enum class LocalAlgorithm(
@@ -34,11 +35,16 @@ internal enum class LocalAlgorithm(
          * Returns null if the key cannot be bound to an algorithm this SDK verifies locally.
          */
         fun boundFrom(jwk: JWK): LocalAlgorithm? {
-            val kty = jwk.getParamOrNull<JWK.KeyType>("kty")
-            val crv = jwk.getParamOrNull<String>("crv")
-            val inferred = entries.find { it.kty == kty && (it.crv == null || it.crv == crv) } ?: return null
-            return inferred.takeIf { jwk.alg == null || jwk.alg == it.algorithm.name }
+            val kty = jwk.stringMember("kty")
+            val crv = jwk.stringMember("crv")
+            val alg = jwk.stringMember("alg")
+            val inferred = entries.find { it.kty.value == kty && (it.crv == null || it.crv == crv) } ?: return null
+            if (jwk.jwk["alg"] != null && alg == null) return null
+            return inferred.takeIf { alg == null || alg == it.algorithm.name }
         }
+
+        private fun JWK.stringMember(key: String): String? =
+            (jwk[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     }
 

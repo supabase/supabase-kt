@@ -104,6 +104,19 @@ class GetClaimsTest {
     }
 
     @Test
+    fun testKeyWithNonStringMembersTakesTheFallback() = runTest {
+        listOf(
+            """{"kty": 2, "kid": "es384-key", "crv": "P-384", "x": "$ES384_X", "y": "$ES384_Y"}""",
+            """{"kty": "EC", "kid": "es384-key", "crv": {"name": "P-384"}, "x": "$ES384_X", "y": "$ES384_Y"}""",
+            """{"kty": "EC", "kid": "es384-key", "crv": "P-384", "alg": ["ES384"], "x": "$ES384_X", "y": "$ES384_Y"}""",
+        ).forEach { key ->
+            userRequested = false
+            getClaims(ES384_JWT, """{"keys": [$key]}""")
+            assertTrue(userRequested, "$key should take the fallback")
+        }
+    }
+
+    @Test
     fun testHeaderAlgsTheSdkCannotVerifyTakeTheFallback() = runTest {
         listOf("EdDSA", "Ed25519", "PS256", "RS512", "none", "made-up").forEach { alg ->
             userRequested = false
