@@ -31,10 +31,10 @@ class GetClaimsTest {
             install(Auth) {
                 minimalConfig()
                 jwkCache = object : JwkCache {
-                    private val entries = mutableMapOf<String, JwkCacheEntry>()
-                    override suspend fun get(jwksUrl: String) = entries[jwksUrl]
-                    override suspend fun set(jwksUrl: String, entry: JwkCacheEntry) {
-                        entries[jwksUrl] = entry
+                    private var entry: JwkCacheEntry? = null
+                    override suspend fun get() = entry
+                    override suspend fun set(entry: JwkCacheEntry) {
+                        this.entry = entry
                     }
                 }
             }
@@ -108,7 +108,7 @@ class GetClaimsTest {
         listOf("EdDSA", "Ed25519", "PS256", "RS512", "none", "made-up").forEach { alg ->
             userRequested = false
             val claims = getClaims(token("""{"alg":"$alg","kid":"es384-key"}"""))
-            assertEquals(alg, claims.header.alg.value)
+            assertEquals(JwtHeader.Algorithm.UNKNOWN, claims.header.alg)
             assertTrue(userRequested, "$alg should take the fallback")
         }
     }

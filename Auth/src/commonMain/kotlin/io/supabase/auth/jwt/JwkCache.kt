@@ -16,21 +16,31 @@ data class JwkCacheEntry(
 )
 
 /**
- * Interface responsible to cache JWKs.
- *
- * Entries are keyed by the URL of the JWK Set they were fetched from, so one cache can hold the keys of several projects.
+ * Interface responsible to cache JWKs
  */
 interface JwkCache {
 
     /**
-     * Returns the [JwkCacheEntry] for the JWK Set at [jwksUrl], or null if no cache entry was found
+     * Returns the current [JwkCacheEntry], or null if no cache entry was found
      */
-    suspend fun get(jwksUrl: String): JwkCacheEntry?
+    suspend fun get(): JwkCacheEntry?
 
     /**
-     * Updates the cache entry for the JWK Set at [jwksUrl] with [entry]
+     * Updates the current cache entry with [entry]
      */
-    suspend fun set(jwksUrl: String, entry: JwkCacheEntry)
+    suspend fun set(entry: JwkCacheEntry)
+
+    /**
+     * Returns the [JwkCacheEntry] for the JWK Set at [jwksUrl], or null if no cache entry was found.
+     * Override this to keep the keys of several projects apart. Defaults to [get].
+     */
+    suspend fun get(jwksUrl: String): JwkCacheEntry? = get()
+
+    /**
+     * Updates the cache entry for the JWK Set at [jwksUrl] with [entry].
+     * Override this to keep the keys of several projects apart. Defaults to [set].
+     */
+    suspend fun set(jwksUrl: String, entry: JwkCacheEntry) = set(entry)
 
 }
 
@@ -44,7 +54,14 @@ interface JwkCache {
  */
 object SharedJwkCache: JwkCache {
 
+    private val entry: AtomicReference<JwkCacheEntry?> = AtomicReference(null)
     private val entries: AtomicReference<Map<String, JwkCacheEntry>> = AtomicReference(emptyMap())
+
+    override suspend fun get(): JwkCacheEntry? = entry.load()
+
+    override suspend fun set(entry: JwkCacheEntry) {
+        this.entry.store(entry)
+    }
 
     override suspend fun get(jwksUrl: String): JwkCacheEntry? = entries.load()[jwksUrl]
 

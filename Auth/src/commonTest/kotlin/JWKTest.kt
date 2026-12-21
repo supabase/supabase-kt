@@ -13,7 +13,7 @@ class JWKTest {
             "EC" to JWK.KeyType.EC,
             "OKP" to JWK.KeyType.OKP,
             "oct" to JWK.KeyType.OCT,
-            "made-up" to JWK.KeyType("made-up"),
+            "made-up" to JWK.KeyType.UNKNOWN,
         ).forEach { (kty, expected) ->
             val jwk = JWK(Json.decodeFromString<JsonObject>("""{"kty": "$kty", "kid": "key"}"""))
             assertEquals(expected, jwk.kty)

@@ -7,7 +7,6 @@ import io.supabase.auth.optional
 import io.supabase.auth.withKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
-import kotlin.jvm.JvmInline
 
 class JWK(
     val jwk: JsonObject
@@ -23,21 +22,18 @@ class JWK(
     inline fun <reified T> getParam(key: String) = getParamOrNull<T>(key) ?: error("Param not found")
 
     /**
-     * The `kty` of a JWK. Any value is accepted, including key types this SDK cannot use.
+     * The `kty` of a JWK. A value this SDK doesn't know is decoded as [UNKNOWN].
      */
-    @Serializable
-    @JvmInline
-    value class KeyType(val value: String) {
-
-        override fun toString(): String = value
-
-        companion object {
-            val RSA = KeyType("RSA")
-            val EC = KeyType("EC")
-            val OKP = KeyType("OKP")
-            val OCT = KeyType("oct")
-        }
-
+    @Serializable(with = KeyTypeSerializer::class)
+    enum class KeyType(val value: String) {
+        RSA("RSA"), EC("EC"), OKP("OKP"), OCT("oct"), UNKNOWN("unknown");
     }
 
 }
+
+internal object KeyTypeSerializer : FallbackEnumSerializer<JWK.KeyType>(
+    "io.supabase.auth.jwt.JWK.KeyType",
+    JWK.KeyType.entries,
+    JWK.KeyType.UNKNOWN,
+    JWK.KeyType::value
+)

@@ -10,7 +10,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 
 /**
@@ -55,25 +54,20 @@ data class JwtHeader(
 ) {
 
     /**
-     * The `alg` of a JWT header. Any value is accepted, including ones this SDK cannot verify locally.
+     * The `alg` of a JWT header. A value this SDK doesn't know is decoded as [UNKNOWN].
      */
-    @Serializable
-    @JvmInline
-    value class Algorithm(val value: String) {
-
-        override fun toString(): String = value
-
-        companion object {
-            val RS256 = Algorithm("RS256")
-            val ES256 = Algorithm("ES256")
-            val ES384 = Algorithm("ES384")
-            val ES512 = Algorithm("ES512")
-            val HS256 = Algorithm("HS256")
-        }
-
+    @Serializable(with = AlgorithmSerializer::class)
+    enum class Algorithm {
+        RS256, ES256, ES384, ES512, HS256, UNKNOWN
     }
 
 }
+
+internal object AlgorithmSerializer : FallbackEnumSerializer<JwtHeader.Algorithm>(
+    "io.supabase.auth.jwt.JwtHeader.Algorithm",
+    JwtHeader.Algorithm.entries,
+    JwtHeader.Algorithm.UNKNOWN
+)
 
 class JwtPayload(
     val claims: JsonObject,

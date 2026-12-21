@@ -37,7 +37,7 @@ internal enum class LocalAlgorithm(
             val kty = jwk.getParamOrNull<JWK.KeyType>("kty")
             val crv = jwk.getParamOrNull<String>("crv")
             val inferred = entries.find { it.kty == kty && (it.crv == null || it.crv == crv) } ?: return null
-            return inferred.takeIf { jwk.alg == null || jwk.alg == it.algorithm.value }
+            return inferred.takeIf { jwk.alg == null || jwk.alg == it.algorithm.name }
         }
 
     }
