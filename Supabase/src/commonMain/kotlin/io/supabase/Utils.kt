@@ -19,6 +19,9 @@ val supabaseJson = Json {
     encodeDefaults = false
 }
 
+@PublishedApi
+internal const val RESPONSE_BODY_LIMIT = 200
+
 @OptIn(ExperimentalSerializationApi::class)
 @SupabaseInternal
 suspend inline fun <reified T> HttpResponse.safeBody(context: String? = null): T {
@@ -30,9 +33,6 @@ suspend inline fun <reified T> HttpResponse.safeBody(context: String? = null): T
         throw SupabaseEncodingException("Couldn't decode payload$contextMessage as ${T::class.simpleName}. Input: ${text.replace("\n", "")}")
     }
 }
-
-@SupabaseInternal
-fun String.toJsonObject(): JsonObject = supabaseJson.decodeFromString(this)
 
 @SupabaseInternal
 fun JsonObjectBuilder.putJsonObject(jsonObject: JsonObject) {
@@ -56,7 +56,7 @@ suspend inline fun <reified T> SupabaseClient.bodyOrNull(response: HttpResponse)
     return try {
         supabaseJson.decodeFromString<T>(text)
     } catch(e: SerializationException) {
-        logger.i(e) { "Could not decode ${text.take(200)} as ${T::class.simpleName}." }
+        logger.i(e) { "Could not decode ${text.take(RESPONSE_BODY_LIMIT)} as ${T::class.simpleName}." }
         null
     }
 }

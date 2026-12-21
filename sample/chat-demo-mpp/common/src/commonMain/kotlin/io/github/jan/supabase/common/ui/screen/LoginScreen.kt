@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,6 +36,7 @@ import io.github.jan.supabase.common.ui.components.OTPDialog
 import io.github.jan.supabase.common.ui.components.OTPDialogState
 import io.github.jan.supabase.common.ui.components.PasswordField
 import io.github.jan.supabase.common.ui.components.PasswordRecoveryDialog
+import io.github.jan.supabase.common.ui.icons.mail
 import io.github.jan.supabase.compose.auth.composable.NativeSignInResult
 import io.github.jan.supabase.compose.auth.composable.rememberSignInWithGoogle
 import io.github.jan.supabase.compose.auth.composeAuth
@@ -92,7 +91,7 @@ fun LoginScreen(viewModel: ChatViewModel) {
                 imeAction = ImeAction.Next
             ),
             keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
-            leadingIcon = { Icon(Icons.Filled.Mail, "Mail") },
+            leadingIcon = { Icon(mail, "Mail") },
         )
         PasswordField(
             password = password,

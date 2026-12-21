@@ -25,8 +25,14 @@ open class MainConfig {
      */
     var jwtToken: String? = null
 
+    /**
+     * The log level used by the logger of this plugin
+     */
     var logLevel: LogLevel? = null
 
+    /**
+     * The logging factory used to create a logger for this plugin
+     */
     var loggingFactory: SupabaseLoggingProcessorFactory? = null
 
 }
@@ -46,6 +52,9 @@ interface MainPlugin <Config : MainConfig> : SupabasePlugin<Config> {
      */
     val pluginKey: String
 
+    /**
+     * The logger used by this plugin
+     */
     val logger: SupabaseLogger
 
     /**

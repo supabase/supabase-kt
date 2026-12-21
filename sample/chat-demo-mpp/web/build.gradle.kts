@@ -10,12 +10,12 @@ version = "1.0-SNAPSHOT"
 
 
 kotlin {
-    js(IR) {
+    js {
         browser()
         binaries.executable()
     }
     sourceSets {
-        val jsMain by getting {
+        jsMain {
             dependencies {
                 implementation(project(":sample:chat-demo-mpp:common"))
             }

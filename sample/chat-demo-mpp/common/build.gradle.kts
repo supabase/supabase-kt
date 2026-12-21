@@ -1,4 +1,4 @@
-@file:OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
 
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -16,7 +16,6 @@ group = "io.github.jan.supabase"
 version = "1.0-SNAPSHOT"
 
 kotlin {
-    @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
             group("jvmAndAndroid") {
@@ -33,7 +32,7 @@ kotlin {
             jvmTarget = JvmTarget.JVM_11
         }
     }
-    js(IR) {
+    js {
         browser()
     }
     listOf(
@@ -46,12 +45,11 @@ kotlin {
         }
     }
     sourceSets {
-        val commonMain by getting {
+        commonMain {
             dependencies {
-                api(compose.runtime)
-                api(compose.foundation)
-                api(compose.material3)
-                api(compose.materialIconsExtended)
+                api(libs.compose.runtime)
+                api(libs.compose.foundation)
+                api(libs.compose.material3)
                 api(libs.supabase.released.auth)
                 api(libs.supabase.released.postgrest)
                 api(libs.supabase.released.realtime)
@@ -60,12 +58,12 @@ kotlin {
                 api(libs.koin.core)
             }
         }
-        val jvmAndAndroidMain by getting {
+        named("jvmAndAndroidMain") {
             dependencies {
                 api(libs.ktor.client.cio)
             }
         }
-        val androidMain by getting {
+        androidMain {
             dependencies {
                 api(libs.androidx.compat)
                 api(libs.androidx.core)
@@ -74,17 +72,17 @@ kotlin {
                 api(libs.androidx.lifecycle.viewmodel.compose)
             }
         }
-        val desktopMain by getting {
+        named("desktopMain") {
             dependencies {
-                api(compose.preview)
+                api(libs.compose.preview)
             }
         }
-        val jsMain by getting {
+        jsMain {
             dependencies {
                 api(libs.ktor.client.js)
             }
         }
-        val iosMain by getting {
+        iosMain {
             dependencies {
                 api(libs.ktor.client.ios)
             }

@@ -7,14 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,17 +25,24 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.jan.supabase.common.ui.icons.audio_file
+import io.github.jan.supabase.common.ui.icons.check
+import io.github.jan.supabase.common.ui.icons.description
+import io.github.jan.supabase.common.ui.icons.image
+import io.github.jan.supabase.common.ui.icons.play_arrow
+import io.github.jan.supabase.common.ui.icons.upload_file
+import io.github.jan.supabase.common.ui.icons.video_file
 import io.github.jan.supabase.common.ui.utils.fileSize
 import io.github.jan.supabase.storage.UploadStatus
 import io.github.jan.supabase.storage.resumable.ResumableUploadState
 
 fun fileIcon(extension: String): ImageVector {
     return when (extension) {
-        in listOf("png", "jpg", "jpeg", "gif", "bmp", "webp", "svg") -> Icons.Filled.Image
-        in listOf("mp4", "webm") -> Icons.Filled.VideoFile
-        in listOf("mp3", "wav", "ogg", "flac") -> Icons.Filled.AudioFile
-        in listOf("txt", "json", "xml", "yml", "docx") -> Icons.Filled.Description
-        else -> Icons.Filled.UploadFile
+        in listOf("png", "jpg", "jpeg", "gif", "bmp", "webp", "svg") -> image
+        in listOf("mp4", "webm") -> video_file
+        in listOf("mp3", "wav", "ogg", "flac") -> audio_file
+        in listOf("txt", "json", "xml", "yml", "docx") -> description
+        else -> upload_file
     }
 }
 
@@ -71,7 +70,7 @@ fun UploadCard(
                 when {
                     state.status is UploadStatus.Progress && state.paused -> {
                         IconButton(onClick = { resume() }) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                            Icon(play_arrow, contentDescription = null)
                         }
                     }
                     state.status is UploadStatus.Progress && !state.paused -> {
@@ -84,7 +83,7 @@ fun UploadCard(
                         }
                     }
                     else -> {
-                        Icon(Icons.Filled.Check, contentDescription = null)
+                        Icon(check, contentDescription = null)
                     }
                 }
             }

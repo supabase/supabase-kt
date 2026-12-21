@@ -2,7 +2,6 @@ package io.github.jan.supabase.common.ui.components
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -20,7 +19,7 @@ fun GoogleButton(
 ) {
     OutlinedButton(onClicked, modifier) {
         Icon(
-            imageVector = Icons.Filled.Google,
+            imageVector = Google,
             contentDescription = "Google Button",
             tint = Color.Unspecified
         )
