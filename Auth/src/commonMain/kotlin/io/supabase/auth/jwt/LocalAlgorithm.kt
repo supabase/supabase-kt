@@ -35,13 +35,15 @@ internal enum class LocalAlgorithm(
          * Returns null if the key cannot be bound to an algorithm this SDK verifies locally.
          */
         fun boundFrom(jwk: JWK): LocalAlgorithm? {
+            if (BINDING_MEMBERS.any { jwk.jwk[it] != null && jwk.stringMember(it) == null }) return null
             val kty = jwk.stringMember("kty")
             val crv = jwk.stringMember("crv")
             val alg = jwk.stringMember("alg")
             val inferred = entries.find { it.kty.value == kty && (it.crv == null || it.crv == crv) } ?: return null
-            if (jwk.jwk["alg"] != null && alg == null) return null
             return inferred.takeIf { alg == null || alg == it.algorithm.name }
         }
+
+        private val BINDING_MEMBERS = listOf("kty", "crv", "alg")
 
         private fun JWK.stringMember(key: String): String? =
             (jwk[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

@@ -117,6 +117,13 @@ class GetClaimsTest {
     }
 
     @Test
+    fun testRsaKeyWithNonStringCurveTakesTheFallback() = runTest {
+        val jwks = """{"keys": [{"kty": "RSA", "kid": "rsa-key", "crv": 2048, "n": "AQAB", "e": "AQAB"}]}"""
+        getClaims(token("""{"alg":"RS256","kid":"rsa-key"}"""), jwks)
+        assertTrue(userRequested)
+    }
+
+    @Test
     fun testHeaderAlgsTheSdkCannotVerifyTakeTheFallback() = runTest {
         listOf("EdDSA", "Ed25519", "PS256", "RS512", "none", "made-up").forEach { alg ->
             userRequested = false
