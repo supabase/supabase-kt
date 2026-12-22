@@ -8,7 +8,7 @@ permissions:
 jobs:
   clear-cache:
     name: Delete all caches
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
     steps:
       - name: Clear caches
         uses: easimon/wipe-cache@main
