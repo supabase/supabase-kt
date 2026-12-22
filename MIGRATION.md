@@ -53,6 +53,30 @@ To fix it, upgrade that dependency to a version built on supabase-kt 4.0.0. You 
 ./gradlew :app:dependencies | grep io.github.jan-tennert.supabase
 ```
 
+### Logging
+
+Log output now goes through a single `LogWriter` per client, and level filtering happens in the SDK.
+
+- **Custom log output.** `SupabaseLoggingProcessor` and `defaultLoggingFactory` are replaced by `logWriter`. A writer only receives messages that passed the level check, so it no longer implements `isEnabled`:
+  ```kotlin
+  // Before
+  defaultLoggingFactory = { level -> MyLoggingProcessor(level) }
+  // After
+  logWriter = LogWriter { level, tag, message, throwable -> /* write it */ }
+  ```
+  The per-plugin `loggingFactory` option is removed. Every plugin writes to the client's `logWriter`; per-plugin `logLevel` still works.
+- **Default log level.** `defaultLogLevel` now defaults to `LogLevel.WARNING` instead of `LogLevel.INFO`. Set it to `LogLevel.INFO` to keep the old output.
+- **New `LogLevel.VERBOSE`.** If you have an exhaustive `when` over `LogLevel`, add a branch for it.
+- **`LogLevel.NONE` is removed.** To turn logging off, set the writer instead of the level:
+  ```kotlin
+  // Before
+  defaultLogLevel = LogLevel.NONE
+  // After
+  logWriter = LogWriter.None
+  ```
+  A plugin can no longer be silenced on its own. Set its `logLevel` to `LogLevel.ERROR` to keep only errors.
+- **`SupabaseLogger` is internal.** It is now marked `@SupabaseInternal`, along with its `d`/`i`/`w`/`e` helpers. `withTag` and `appendTag` are replaced by `child`.
+
 # Migrating from version 2.X to 3.0.0
 
 ### Ktor 3

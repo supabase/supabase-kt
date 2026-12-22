@@ -2,6 +2,7 @@
 package io.supabase
 
 import io.supabase.logging.LogLevel
+import io.supabase.logging.LogWriter
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlin.time.Duration
@@ -20,7 +21,7 @@ data class SupabaseClientConfig(
 
 data class SupabaseLoggingConfig(
     val defaultLogLevel: LogLevel,
-    val defaultLoggingFactory: SupabaseLoggingProcessorFactory
+    val logWriter: LogWriter
 )
 
 data class SupabaseNetworkConfig(

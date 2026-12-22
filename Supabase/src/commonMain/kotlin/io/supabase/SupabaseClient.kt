@@ -105,11 +105,7 @@ internal class SupabaseClientImpl(
     override val supabaseKey: String = config.supabaseKey
     override val useHTTPS: Boolean = config.networkConfig.useHTTPS
     override val coroutineDispatcher: CoroutineDispatcher = config.coroutineDispatcher
-    override val logger: SupabaseLogger = createLogger(
-        SupabaseClient.LOGGING_TAG,
-        config.loggingConfig.defaultLogLevel,
-        config.loggingConfig.defaultLoggingFactory
-    )
+    override val logger: SupabaseLogger = createLogger(SupabaseClient.LOGGING_TAG)
 
     init {
         logger.i {
@@ -157,7 +153,7 @@ internal class SupabaseClientImpl(
 
     override val pluginManager = PluginManager(config.plugins.toList().associate { (key, value) ->
         key to value(this)
-    }, logger.appendTag(" [PluginManager]"))
+    }, logger.child("PluginManager"))
 
     init {
         pluginManager.installedPlugins.values.forEach(SupabasePlugin<*>::init)
