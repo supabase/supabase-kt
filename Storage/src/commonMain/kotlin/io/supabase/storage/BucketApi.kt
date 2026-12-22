@@ -206,7 +206,7 @@ interface BucketApi {
      * @param paths The paths to create urls for
      * @param builder Optional modifier to add a [force-download][SignedUrlsBuilder.download] or [cacheNonce][BucketUrlBuilder.cacheNonce] to the created urls
      * @return A list of [SignedUrl]s, one for each path. If a url could not be created for a path, for example because the
-     * file does not exist or cannot be accessed, its item has [SignedUrl.error] set and an empty [SignedUrl.signedURL].
+     * file does not exist or cannot be accessed, its item has [SignedUrl.error] set and a null [SignedUrl.signedURL].
      * Check [SignedUrl.error] before you use the url.
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out
@@ -220,7 +220,7 @@ interface BucketApi {
      * @param paths The paths to create urls for
      * @param builder Optional modifier to add a [force-download][SignedUrlsBuilder.download] or [cacheNonce][BucketUrlBuilder.cacheNonce] to the created urls
      * @return A list of [SignedUrl]s, one for each path. If a url could not be created for a path, for example because the
-     * file does not exist or cannot be accessed, its item has [SignedUrl.error] set and an empty [SignedUrl.signedURL].
+     * file does not exist or cannot be accessed, its item has [SignedUrl.error] set and a null [SignedUrl.signedURL].
      * Check [SignedUrl.error] before you use the url.
      * @throws StorageRestException containing an error code, if receiving an error response
      * @throws HttpRequestTimeoutException if the request timed out

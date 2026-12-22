@@ -53,6 +53,17 @@ To fix it, upgrade that dependency to a version built on supabase-kt 4.0.0. You 
 ./gradlew :app:dependencies | grep io.github.jan-tennert.supabase
 ```
 
+### Storage: `SignedUrl.signedURL` is nullable
+
+`createSignedUrls` returns one `SignedUrl` per path. When no url could be created for a path, for example because the file does not exist, `signedURL` is now `null` instead of an empty string, and `error` has the reason.
+
+```kotlin
+// Before
+urls.filter { it.error == null }.map { it.signedURL }
+// After
+urls.mapNotNull { it.signedURL }
+```
+
 # Migrating from version 2.X to 3.0.0
 
 ### Ktor 3

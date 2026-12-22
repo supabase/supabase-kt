@@ -174,12 +174,8 @@ internal class BucketApiImpl(
                 paths.forEach(this::add)
             }
             put("expiresIn", expiresIn.inWholeSeconds)
-        }).safeBody<List<SignedUrlResponse>>().map {
-            SignedUrl(
-                error = it.error,
-                signedURL = it.signedURL?.let { url -> resolveSignedUrl(url, modifier) } ?: "",
-                path = it.path
-            )
+        }).safeBody<List<SignedUrl>>().map {
+            it.copy(signedURL = it.signedURL?.let { url -> resolveSignedUrl(url, modifier) })
         }
         return body
     }
