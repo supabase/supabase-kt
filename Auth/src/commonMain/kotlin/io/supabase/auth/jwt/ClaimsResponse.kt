@@ -52,10 +52,22 @@ data class JwtHeader(
     val kid: String? = null,
     val typ: String? = null
 ) {
+
+    /**
+     * The `alg` of a JWT header. A value this SDK doesn't know is decoded as [UNKNOWN].
+     */
+    @Serializable(with = AlgorithmSerializer::class)
     enum class Algorithm {
-        RS256, ES256, HS256
+        RS256, ES256, ES384, ES512, HS256, UNKNOWN
     }
+
 }
+
+internal object AlgorithmSerializer : FallbackEnumSerializer<JwtHeader.Algorithm>(
+    "io.supabase.auth.jwt.JwtHeader.Algorithm",
+    JwtHeader.Algorithm.entries,
+    JwtHeader.Algorithm.UNKNOWN
+)
 
 class JwtPayload(
     val claims: JsonObject,
