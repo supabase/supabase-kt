@@ -8,7 +8,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 fun KotlinMultiplatformExtension.iosTargets() {
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
 }
@@ -16,13 +15,12 @@ fun KotlinMultiplatformExtension.iosTargets() {
 @Suppress("DEPRECATION")
 fun KotlinMultiplatformExtension.watchosTargets() {
     watchosArm64()
-    watchosX64()
+    watchosDeviceArm64()
     watchosSimulatorArm64()
 }
 
 @Suppress("DEPRECATION")
 fun KotlinMultiplatformExtension.tvosTargets() {
-    tvosX64()
     tvosArm64()
     tvosSimulatorArm64()
 }

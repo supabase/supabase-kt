@@ -19,10 +19,10 @@ jobs:
         command: [
           'jvmTest',
         #  'jsBrowserTest wasmJsBrowserTest',
-          'iosX64Test iosSimulatorArm64Test',
-          'macosArm64Test macosX64Test',
-          'tvosX64Test tvosSimulatorArm64Test',
-          'watchosX64Test watchosSimulatorArm64Test',
+          'iosSimulatorArm64Test',
+          'macosArm64Test',
+          'tvosSimulatorArm64Test',
+          'watchosSimulatorArm64Test',
           'mingwX64Test',
         ]
     runs-on: macos-latest
@@ -40,5 +40,5 @@ jobs:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
       - name: Test supabase-kt
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: ./gradlew -DLibrariesOnly=true ${{ matrix.command }} --stacktrace --configuration-cache
