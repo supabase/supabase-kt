@@ -20,6 +20,8 @@ data class TestData(@SerialName("created_at") val createdAt: Instant)
 
 data class KPropTest(val stringProp: String, val intProp: Int, val booleanProp: Boolean)
 
+data class ReservedProps(val limit: Int, val order: Int, val offset: Int)
+
 class PostgrestFilterBuilderTest {
 
     @Test
@@ -1049,6 +1051,110 @@ class PostgrestFilterBuilderTest {
             }
         }
         assertEquals("or=(a.sl.\"[1,2)\")", logical)
+    }
+
+    @Test
+    fun reservedColumn_isQuoted_forEveryReservedName() {
+        for (column in listOf("select", "columns", "on_conflict", "order", "limit", "offset", "and", "or")) {
+            assertEquals(mapOf("\"$column\"" to listOf("eq.1")), filterParams { eq(column, 1) }, column)
+        }
+    }
+
+    @Test
+    fun reservedColumn_isQuoted_forEachFilterMethod() {
+        assertEquals("\"limit\"=neq.1", filterToString { neq("limit", 1) })
+        assertEquals("\"limit\"=gt.1", filterToString { gt("limit", 1) })
+        assertEquals("\"limit\"=gte.1", filterToString { gte("limit", 1) })
+        assertEquals("\"limit\"=lt.1", filterToString { lt("limit", 1) })
+        assertEquals("\"limit\"=lte.1", filterToString { lte("limit", 1) })
+        assertEquals("\"order\"=like.a%", filterToString { like("order", "a%") })
+        assertEquals("\"order\"=ilike.a%", filterToString { ilike("order", "a%") })
+        assertEquals("\"order\"=match.^a", filterToString { regexMatch("order", "^a") })
+        assertEquals("\"order\"=imatch.^a", filterToString { regexIMatch("order", "^a") })
+        assertEquals("\"order\"=like(all).{a%,b%}", filterToString { likeAll("order", listOf("a%", "b%")) })
+        assertEquals("\"order\"=like(any).{a%}", filterToString { likeAny("order", listOf("a%")) })
+        assertEquals("\"order\"=ilike(all).{a%}", filterToString { ilikeAll("order", listOf("a%")) })
+        assertEquals("\"order\"=ilike(any).{a%}", filterToString { ilikeAny("order", listOf("a%")) })
+        assertEquals("\"offset\"=is.null", filterToString { exact("offset", null) })
+        assertEquals("\"offset\"=in.(1,2)", filterToString { isIn("offset", listOf(1, 2)) })
+        assertEquals("\"offset\"=not.in.(1,2)", filterToString { notIn("offset", listOf(1, 2)) })
+        assertEquals("\"select\"=cs.{1}", filterToString { contains("select", listOf(1)) })
+        assertEquals("\"select\"=cd.{1}", filterToString { contained("select", listOf(1)) })
+        assertEquals("\"select\"=ov.{1}", filterToString { overlaps("select", listOf(1)) })
+        assertEquals("\"columns\"=sl.(1,2)", filterToString { sl("columns", 1 to 2) })
+        assertEquals("\"columns\"=sr.(1,2)", filterToString { sr("columns", 1 to 2) })
+        assertEquals("\"columns\"=nxl.(1,2)", filterToString { nxl("columns", 1 to 2) })
+        assertEquals("\"columns\"=nxr.(1,2)", filterToString { nxr("columns", 1 to 2) })
+        assertEquals("\"columns\"=adj.(1,2)", filterToString { adjacent("columns", 1 to 2) })
+        assertEquals("\"on_conflict\"=fts.cat", filterToString { textSearch("on_conflict", "cat", TextSearchType.NONE) })
+        assertEquals("\"and\"=eq.1", filterToString { match(mapOf("and" to 1)) })
+        assertEquals("\"or\"=not.eq.1", filterToString { filterNot("or", FilterOperator.EQ, 1) })
+        assertEquals("\"limit\"=eq.1", filterToString { filter(FilterOperation("limit", FilterOperator.EQ, 1)) })
+    }
+
+    @Test
+    fun reservedColumn_isQuoted_forPropertyFilters() {
+        val filter = PostgrestFilterBuilder(PropertyConversionMethod.NONE).apply {
+            ReservedProps::limit eq 1
+            ReservedProps::order isIn listOf(1, 2)
+            ReservedProps::offset notIn listOf(3)
+        }.params
+        assertEquals(
+            mapOf("\"limit\"" to listOf("eq.1"), "\"order\"" to listOf("in.(1,2)"), "\"offset\"" to listOf("not.in.(3)")),
+            filter
+        )
+    }
+
+    @Test
+    fun reservedColumn_afterEmbedPath_quotesLastSegment() {
+        for (column in listOf("order", "limit", "offset", "and", "or")) {
+            assertEquals(mapOf("plans.\"$column\"" to listOf("eq.1")), filterParams { eq("plans.$column", 1) }, column)
+        }
+        assertEquals(mapOf("a.b.\"limit\"" to listOf("eq.1")), filterParams { eq("a.b.limit", 1) })
+    }
+
+    @Test
+    fun wholeKeyReservedColumn_afterEmbedPath_staysBare() {
+        assertEquals(mapOf("plans.select" to listOf("eq.1")), filterParams { eq("plans.select", 1) })
+        assertEquals(mapOf("plans.columns" to listOf("eq.1")), filterParams { eq("plans.columns", 1) })
+        assertEquals(mapOf("plans.on_conflict" to listOf("eq.1")), filterParams { eq("plans.on_conflict", 1) })
+    }
+
+    @Test
+    fun nonReservedColumn_staysBare() {
+        assertEquals(mapOf("limits" to listOf("eq.1")), filterParams { eq("limits", 1) })
+        assertEquals(mapOf("order.id" to listOf("eq.1")), filterParams { eq("order.id", 1) })
+        assertEquals(mapOf("Limit" to listOf("eq.1")), filterParams { eq("Limit", 1) })
+        assertEquals(mapOf("limit->x" to listOf("eq.1")), filterParams { eq("limit->x", 1) })
+    }
+
+    @Test
+    fun alreadyQuotedColumn_isSentUnchanged() {
+        assertEquals(mapOf("\"limit\"" to listOf("eq.1")), filterParams { eq("\"limit\"", 1) })
+        assertEquals(mapOf("plans.\"order\"" to listOf("eq.1")), filterParams { eq("plans.\"order\"", 1) })
+    }
+
+    @Test
+    fun reservedColumn_insideLogicalExpression_staysBare() {
+        assertEquals("or=(limit.eq.1,order.eq.2)", filterToString {
+            or {
+                eq("limit", 1)
+                eq("order", 2)
+            }
+        })
+        assertEquals("and=(or.eq.1,and(limit.eq.2))", filterToString {
+            and {
+                eq("or", 1)
+                and { eq("limit", 2) }
+            }
+        })
+    }
+
+    @Test
+    fun logicalOperatorKeys_stayBare() {
+        assertEquals(mapOf("plans.or" to listOf("(id.eq.1)")), filterParams { or(referencedTable = "plans") { eq("id", 1) } })
+        assertEquals(mapOf("not.and" to listOf("(id.eq.1)")), filterParams { and(negate = true) { eq("id", 1) } })
+        assertEquals(mapOf("or" to listOf("(id.eq.1)")), filterParams { or { eq("id", 1) } })
     }
 
     private fun filterParams(builder: PostgrestFilterBuilder.() -> Unit): Map<String, List<String>> {
