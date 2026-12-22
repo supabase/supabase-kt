@@ -59,8 +59,8 @@ These fixes change what some calls do. Check them if you upgrade from 3.X or fro
 
 #### Storage
 
-- A bucket id or object path with a `.` or `..` segment now throws an `IllegalArgumentException` before any request is sent.
-- `transferTimeout` now defaults to no limit, instead of 120 seconds. The new `transferIdleTimeout` (60 seconds) fails a transfer that sends or receives no data for that long. Resumable chunk uploads use both settings too. This applies to every Storage request, so set `transferTimeout` if you relied on the 120 second cap. Ktor's JS engine ignores the idle timeout.
+- A bucket id, or an object path that goes into the request URL, with a `.` or `..` segment now throws an `IllegalArgumentException` before any request is sent. Paths sent in a request body, such as in `delete(paths)` and `createSignedUrls`, aren't checked by the client.
+- `transferTimeout` now defaults to no limit, instead of 120 seconds. The new `transferIdleTimeout` (60 seconds) fails a transfer that sends or receives no data for that long. Storage API requests and resumable chunk uploads use both settings, so set `transferTimeout` if you relied on the 120 second cap. The requests that create a resumable upload and read its offset don't use them. Ktor's JS engine ignores the idle timeout.
 - `exists()` returns `false` only for a missing object. Other errors, such as an invalid JWT or a missing bucket, now throw a `StorageRestException`.
 - `createSignedUrls` no longer fails the whole batch when a path doesn't exist. That item comes back with the server's `error` and an empty `signedURL`.
 
@@ -72,7 +72,7 @@ These fixes change what some calls do. Check them if you upgrade from 3.X or fro
 
 #### Realtime
 
-- A join the server never answers now times out after `Realtime.Config.timeout` (10 seconds) and is retried, up to `maxAttempts`. Before, it waited forever.
+- A join the server never answers now times out after `Realtime.Config.timeout` (10 seconds) and is retried, up to `maxAttempts`. Before, it waited forever. A channel that waits for its postgres changes (`postgresChangesOptions { wait = true }`) gets a longer timeout, 25 seconds by default.
 - Removing a channel that is still joining now sends a leave.
 - `RealtimeChannel` has a new `errorFlow()` member. If you implement `RealtimeChannel` yourself, for example in a test fake, add it.
 

@@ -7,7 +7,7 @@ Pre-release. See [MIGRATION.md](MIGRATION.md) for the behavior changes in this v
 ### Security
 
 * fix(storage): **reject dot segments in bucket ids and object paths** by @safaorhan in https://github.com/supabase/supabase-kt/pull/1512
-  `.` and `..` segments in a bucket id or object path now throw an `IllegalArgumentException` before any request is sent.
+  `.` and `..` segments in a bucket id, or in an object path that goes into the request URL, now throw an `IllegalArgumentException` before any request is sent.
 * fix: keep the access token out of the realtime and web auth logs by @AndroidPoet in https://github.com/supabase/supabase-kt/pull/1469
 * fix(auth): quote the URL passed to xdg-open on Linux by @Andres-devp in https://github.com/supabase/supabase-kt/pull/1514
 
