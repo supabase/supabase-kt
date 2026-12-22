@@ -1,5 +1,60 @@
 # Changelog
 
+### 4.0.0-alpha-2 - December 22, 2026
+
+Pre-release. See [MIGRATION.md](MIGRATION.md) for the behavior changes in this version.
+
+### Security
+
+* fix(storage): **reject dot segments in bucket ids and object paths** by @safaorhan in https://github.com/supabase/supabase-kt/pull/1512
+  `.` and `..` segments in a bucket id or object path now throw an `IllegalArgumentException` before any request is sent.
+* fix: keep the access token out of the realtime and web auth logs by @AndroidPoet in https://github.com/supabase/supabase-kt/pull/1469
+* fix(auth): quote the URL passed to xdg-open on Linux by @Andres-devp in https://github.com/supabase/supabase-kt/pull/1514
+
+### Core
+
+* fix(core): migrate deprecated internal code by @jan-tennert in https://github.com/supabase/supabase-kt/pull/1527
+
+### Auth
+
+* fix(auth): verify ES384 and ES512 in getClaims, fall back for unknown algs, and key the JWK cache by project by @spydon in https://github.com/supabase/supabase-kt/pull/1526
+* fix(auth): reject a getClaims token whose alg does not fit the matched JWK by @AndroidPoet in https://github.com/supabase/supabase-kt/pull/1449
+* fix(auth): only start a PKCE flow for an email change in updateUser and for email sign up by @AndroidPoet in https://github.com/supabase/supabase-kt/pull/1464
+* fix(auth): cancel every replaced auto-refresh job by @luantaraschi in https://github.com/supabase/supabase-kt/pull/1509
+
+### Storage
+
+* fix(storage): **use an idle timeout for file transfers by default** by @sproctor in https://github.com/supabase/supabase-kt/pull/1472
+  `transferTimeout` now defaults to no limit, and the new `transferIdleTimeout` (60 seconds) fails a transfer that stops making progress.
+* fix(storage): send x-upsert on every resumable chunk, resync chunks with the server offset and share the default cache by @AndroidPoet in https://github.com/supabase/supabase-kt/pull/1447
+* fix(storage): propagate errors when checking object existence by @pcbeingused33 in https://github.com/supabase/supabase-kt/pull/1487
+* fix(storage): don't fail createSignedUrls when a path is missing by @madoBaker in https://github.com/supabase/supabase-kt/pull/1488
+
+### Postgrest
+
+* fix(postgrest): quote filter values the way PostgREST parses them by @sproctor in https://github.com/supabase/supabase-kt/pull/1470
+* fix(postgrest): throw from maybeSingle() when more than one row matches by @vaibhav375 in https://github.com/supabase/supabase-kt/pull/1493
+* fix(postgrest): return null from rangeOrNull for an empty result by @AndroidPoet in https://github.com/supabase/supabase-kt/pull/1459
+
+### Realtime
+
+* feat(realtime): **wait for postgres changes, report channel errors, time out joins** by @sproctor in https://github.com/supabase/supabase-kt/pull/1446
+  New `postgresChangesOptions { wait = true }`, `RealtimeChannel.errorFlow()` and `Realtime.Config.timeout` (10 seconds) for unanswered joins.
+
+### Functions
+
+* fix(functions): send the region once, also as forceFunctionRegion, and not for any by @AndroidPoet in https://github.com/supabase/supabase-kt/pull/1458
+
+### Chore
+
+* Make the migration replace command work on macOS by @safaorhan in https://github.com/supabase/supabase-kt/pull/1502
+* Update README.md by @safaorhan in https://github.com/supabase/supabase-kt/pull/1513
+* docs: add integration and end-to-end UI testing for Android and iOS with Supabase CLI article to guides by @hieuwu in https://github.com/supabase/supabase-kt/pull/1515
+* chore(storage): drop storage.analytics.rename_table from compliance by @cmelchior in https://github.com/supabase/supabase-kt/pull/1508
+* ci: only let Dependabot propose versions released at least 7 days ago by @spydon in https://github.com/supabase/supabase-kt/pull/1510
+* ci: run integration tests against the Supabase CLI beta channel by @spydon in https://github.com/supabase/supabase-kt/pull/1520
+* chore(deps): bump Ktor to 3.6.2, kotlinx-serialization to 1.13.0, kotlinx-browser to 0.6.1, Kermit to 2.2.1, Compose to 1.12.2, AGP to 9.5.3, Dokka to 2.3.1 and Gradle to 9.9.4 in #1518, #1505, #1517, #1522, #1478, #1511, #1521, #1503 and #1527
+
 ### 3.9.0 - October 29, 2026
 
 ### Chore

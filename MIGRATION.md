@@ -1,7 +1,7 @@
 # Migrating from version 3.X to 4.0.0
 
 > [!NOTE]
-> 4.0.0 is in pre-release. `4.0.0-alpha-1` is the first version published under `io.supabase`. The latest stable release is still 3.9.0, which uses the `io.github.jan-tennert.supabase` group and the `io.github.jan.supabase` package.
+> 4.0.0 is in pre-release. The latest pre-release is `4.0.0-alpha-2`. `4.0.0-alpha-1` was the first version published under `io.supabase`. The latest stable release is still 3.9.0, which uses the `io.github.jan-tennert.supabase` group and the `io.github.jan.supabase` package.
 
 ### New Maven group and package name
 
@@ -52,6 +52,33 @@ To fix it, upgrade that dependency to a version built on supabase-kt 4.0.0. You 
 ```bash
 ./gradlew :app:dependencies | grep io.github.jan-tennert.supabase
 ```
+
+### Behavior changes in 4.0.0-alpha-2
+
+These fixes change what some calls do. Check them if you upgrade from 3.X or from `4.0.0-alpha-1`.
+
+#### Storage
+
+- A bucket id or object path with a `.` or `..` segment now throws an `IllegalArgumentException` before any request is sent.
+- `transferTimeout` now defaults to no limit, instead of 120 seconds. The new `transferIdleTimeout` (60 seconds) fails a transfer that sends or receives no data for that long. Resumable chunk uploads use both settings too. This applies to every Storage request, so set `transferTimeout` if you relied on the 120 second cap. Ktor's JS engine ignores the idle timeout.
+- `exists()` returns `false` only for a missing object. Other errors, such as an invalid JWT or a missing bucket, now throw a `StorageRestException`.
+- `createSignedUrls` no longer fails the whole batch when a path doesn't exist. That item comes back with the server's `error` and an empty `signedURL`.
+
+#### Postgrest
+
+- `maybeSingle()` now throws when more than one row matches, instead of returning `null`.
+- A second top-level `or` or `and` block no longer replaces the first. Both are sent, and PostgREST applies them together.
+- RPC calls over GET or HEAD leave out a `null` argument, so the function's default applies, instead of sending the string `"null"`.
+
+#### Realtime
+
+- A join the server never answers now times out after `Realtime.Config.timeout` (10 seconds) and is retried, up to `maxAttempts`. Before, it waited forever.
+- Removing a channel that is still joining now sends a leave.
+- `RealtimeChannel` has a new `errorFlow()` member. If you implement `RealtimeChannel` yourself, for example in a test fake, add it.
+
+#### Auth
+
+- `getClaims` throws `InvalidJwtException` when the token's `alg` doesn't fit the matched JWK. A token with an `alg` or key type the SDK can't verify locally is checked by the server instead.
 
 # Migrating from version 2.X to 3.0.0
 
