@@ -17,6 +17,7 @@ import io.supabase.postgrest.query.request.RpcRequestBuilder
 import io.supabase.postgrest.result.PostgrestResult
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.serialization.json.JsonObject
+import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -113,6 +114,9 @@ interface Postgrest : MainPlugin<Postgrest.Config>, CustomSerializationPlugin {
     ): MainConfig(), CustomSerializationConfig, AuthDependentPluginConfig {
 
         override var serializer: SupabaseSerializer? = null
+
+        /** Source of the jitter for automatic retry delays. Tests replace it with a seeded instance. */
+        internal var random: Random = Random.Default
 
     }
 
