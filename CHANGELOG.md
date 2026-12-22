@@ -55,6 +55,24 @@ Pre-release. See [MIGRATION.md](MIGRATION.md) for the behavior changes in this v
 * ci: run integration tests against the Supabase CLI beta channel by @spydon in https://github.com/supabase/supabase-kt/pull/1520
 * chore(deps): bump Ktor to 3.6.2, kotlinx-serialization to 1.13.0, kotlinx-browser to 0.6.1, Kermit to 2.2.1, Compose to 1.12.2, AGP to 9.5.3, Dokka to 2.3.1 and Gradle to 9.9.4 in #1518, #1505, #1517, #1522, #1478, #1511, #1521, #1503 and #1527
 
+### 4.0.0-alpha-1 - November 24, 2026
+
+Pre-release. The first version published as an official Supabase SDK. See [MIGRATION.md](MIGRATION.md) for how to upgrade from 3.X.
+
+### Core
+
+* **Rename package and Maven group to io.supabase** by @safaorhan in https://github.com/supabase/supabase-kt/pull/1473
+  The Maven group is now `io.supabase` and the package is `io.supabase`, instead of `io.github.jan-tennert.supabase` and `io.github.jan.supabase`. Each 4.0.0 module declares that it replaces its 3.X module, so Gradle fails with a capability conflict if both end up in one build.
+
+### Chore
+
+* chore: rename functions.invocation.set_auth_token to auth_token by @spydon in https://github.com/supabase/supabase-kt/pull/1474
+* Build samples' Android targets with JVM 11 by @sproctor in https://github.com/supabase/supabase-kt/pull/1481
+* docs: point agents to the SDK engineering principles by @grdsdev in https://github.com/supabase/supabase-kt/pull/1492
+* Release 4.0.0-alpha-1 by @safaorhan in https://github.com/supabase/supabase-kt/pull/1494
+* Use the release environment for publishing secrets by @safaorhan in https://github.com/supabase/supabase-kt/pull/1495
+* chore(deps): bump Ktor to 3.6.1, kotlinx-serialization to 1.12.0, Jackson to 2.23.0, Dokka to 2.3.0 and Gradle to 9.9.0 in #1476, #1479, #1475, #1483, #1489 and #1485
+
 ### 3.9.0 - October 29, 2026
 
 ### Chore
