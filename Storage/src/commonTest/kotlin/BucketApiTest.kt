@@ -586,7 +586,7 @@ class BucketApiTest {
             assertEquals(client.storage.resolveUrl(expectedUrl.substring(1)), urls[0].signedURL)
             assertEquals("folder/missing.png", urls[1].path)
             assertEquals(expectedError, urls[1].error)
-            assertEquals("", urls[1].signedURL)
+            assertNull(urls[1].signedURL)
         }
     }
 
