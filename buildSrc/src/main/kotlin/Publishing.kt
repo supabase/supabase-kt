@@ -72,6 +72,13 @@ fun Project.applyPublishing() {
             }
             developers {
                 developer {
+                    id.set("supabase")
+                    name.set("Supabase")
+                    url.set("https://github.com/supabase")
+                    organization.set("Supabase")
+                    organizationUrl.set("https://supabase.com")
+                }
+                developer {
                     id.set("TheRealJan")
                     name.set("Jan Tennert")
                     url.set("https://github.com/jan-tennert/")
