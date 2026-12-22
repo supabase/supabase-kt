@@ -45,20 +45,15 @@ kotlin {
             dependencies {
                 api(libs.kotlinx.datetime)
                 api(libs.kotlinx.coroutines.core)
-                api(libs.kermit)
+                implementation(libs.kermit)
                 api(libs.bundles.ktor.client)
                 api(libs.kotlinx.serialization.json)
-                api(libs.kotlinx.immutable.collections)
+                implementation(libs.kotlinx.immutable.collections)
             }
         }
         commonTest {
             dependencies {
                 implementation(libs.bundles.testing)
-            }
-        }
-        androidMain {
-            dependencies {
-                api(libs.android.lifecycle.process)
             }
         }
     }

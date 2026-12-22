@@ -47,7 +47,7 @@ kotlin {
              //   implementation(libs.krypto)
              //   implementation(libs.secure.random) replaced by crypto
              //   api(libs.bundles.jwt)
-                api(libs.okio)
+                implementation(libs.okio)
                 implementation(libs.crypto)
                 implementation(libs.crypto.optimal)
             }
@@ -55,8 +55,8 @@ kotlin {
 
         named("desktopMain") {
             dependencies {
-                api(libs.ktor.server.core)
-                api(libs.ktor.server.cio)
+                implementation(libs.ktor.server.core)
+                implementation(libs.ktor.server.cio)
             }
         }
         named("settingsMain") {
@@ -73,13 +73,14 @@ kotlin {
         }
         androidMain {
             dependencies {
-                api(libs.androidx.startup.runtime)
+                implementation(libs.androidx.startup.runtime)
+                implementation(libs.android.lifecycle.process)
                 api(libs.androidx.browser)
             }
         }
         webMain {
             dependencies {
-                api(libs.kotlinx.browser)
+                implementation(libs.kotlinx.browser)
             }
         }
     }

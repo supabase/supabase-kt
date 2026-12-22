@@ -19,6 +19,7 @@ kotlin {
                 addModules(SupabaseModule.AUTH)
                 api(project(":postgrest-kt"))
                 api(libs.ktor.client.websockets)
+                implementation(libs.kotlinx.immutable.collections)
             }
         }
         commonTest {

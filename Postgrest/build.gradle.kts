@@ -17,7 +17,7 @@ kotlin {
         commonMain {
             dependencies {
                 addModules(SupabaseModule.AUTH)
-                api(libs.kotlin.reflect)
+                implementation(libs.kotlin.reflect)
             }
         }
         commonTest {

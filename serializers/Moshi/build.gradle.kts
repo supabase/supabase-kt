@@ -19,7 +19,8 @@ kotlin {
             dependencies {
                 addModules(SupabaseModule.SUPABASE)
                 implementation(libs.kotlin.reflect)
-                implementation(libs.bundles.moshi)
+                api(libs.moshi)
+                implementation(libs.moshi.kotlin)
             }
         }
         commonTest {
