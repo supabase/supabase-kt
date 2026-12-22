@@ -3,7 +3,6 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-
 plugins {
     id(libs.plugins.kotlin.multiplatform.get().pluginId)
     id(libs.plugins.compose.plugin.get().pluginId)
@@ -24,7 +23,6 @@ kotlin {
             }
         }
     }
-    compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
     configuredAndroidTarget(JvmTarget.JVM_11)
     jvmToolchain(11)
     jvm("desktop") {
@@ -56,6 +54,8 @@ kotlin {
                 api(libs.compose.auth)
                 api(libs.compose.auth.ui)
                 api(libs.koin.core)
+                api(libs.koin.core.viewmodel)
+                api(libs.androidx.lifecycle.viewmodel)
             }
         }
         named("jvmAndAndroidMain") {
@@ -68,7 +68,6 @@ kotlin {
                 api(libs.androidx.compat)
                 api(libs.androidx.core)
                 api(libs.koin.android)
-                api(libs.androidx.lifecycle.viewmodel.ktx)
                 api(libs.androidx.lifecycle.viewmodel.compose)
             }
         }
