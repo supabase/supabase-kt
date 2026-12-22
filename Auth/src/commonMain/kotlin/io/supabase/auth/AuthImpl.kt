@@ -264,11 +264,11 @@ internal class AuthImpl(
             "Either domain or providerId must be set, not both"
         }
 
-        val codeChallenge: String? = preparePKCEIfEnabled()
+        val pkceSession = preparePKCEIfEnabled()
         return publicApi.postJson("sso", buildJsonObject {
-            redirectUrl?.let { put("redirect_to", it) }
+            redirectUrl?.let { put("redirect_to", appendFlowIdIfEnabled(it, pkceSession?.flowId)) }
             createdConfig.captchaToken?.let(::putCaptchaToken)
-            codeChallenge?.let(::putCodeChallenge)
+            pkceSession?.codeChallenge?.let(::putCodeChallenge)
             createdConfig.domain?.let {
                 put("domain", it)
             }
@@ -285,13 +285,13 @@ internal class AuthImpl(
         config: UserUpdateBuilder.() -> Unit
     ): UserInfo {
         val updateBuilder = UserUpdateBuilder(serializer = serializer).apply(config)
-        val codeChallenge = if (updateBuilder.email != null) preparePKCEIfEnabled() else null
+        val pkceSession = if (updateBuilder.email != null) preparePKCEIfEnabled() else null
         val body = buildJsonObject {
             putJsonObject(supabaseJson.encodeToJsonElement(updateBuilder).jsonObject)
-            codeChallenge?.let(::putCodeChallenge)
+            pkceSession?.codeChallenge?.let(::putCodeChallenge)
         }.toString()
         val response = userApi.putJson("user", body) {
-            redirectUrl?.let { url.parameters.append("redirect_to", it) }
+            redirectUrl?.let { url.parameters.append("redirect_to", appendFlowIdIfEnabled(it, pkceSession?.flowId)) }
         }
         val userInfo = response.safeBody<UserInfo>()
         if (updateCurrentUser && sessionStatus.value is SessionStatus.Authenticated) {
@@ -305,15 +305,20 @@ internal class AuthImpl(
         return userInfo
     }
 
-    private suspend fun resend(type: String,  redirectUrl: String? = null, body: JsonObjectBuilder.() -> Unit) {
-        userApi.postJson("resend", buildJsonObject {
+    private suspend fun resend(type: String, redirectUrl: String? = null, body: JsonObjectBuilder.() -> Unit) {
+        var pkceSession: PKCESession? = null
+        val body = buildJsonObject {
             put("type", type)
             val innerBody = buildJsonObject(body)
             putJsonObject(innerBody)
-            if(config.flowType == FlowType.PKCE && !innerBody.containsKey("phone")) preparePKCEIfEnabled()?.let(::putCodeChallenge)
-        }) {
-            redirectUrl?.let { url.parameters["redirect_to"] = it }
+            if(config.flowType == FlowType.PKCE && !innerBody.containsKey("phone")) {
+                pkceSession = preparePKCEIfEnabled()
+                pkceSession?.codeChallenge?.let(::putCodeChallenge)
+            }
         }
+        userApi.postJson("resend", body, {
+            redirectUrl?.let { url.parameters["redirect_to"] = appendFlowIdIfEnabled(it, pkceSession?.flowId) }
+        })
     }
 
     override suspend fun resendEmail(type: OtpType.Email, email: String, captchaToken: String?,  redirectUrl: String?) =
@@ -339,14 +344,14 @@ internal class AuthImpl(
         require(email.isNotBlank()) {
             "Email must not be blank"
         }
-        val codeChallenge = preparePKCEIfEnabled()
+        val pkceSession = preparePKCEIfEnabled()
         val body = buildJsonObject {
             put("email", email)
             captchaToken?.let(::putCaptchaToken)
-            codeChallenge?.let(::putCodeChallenge)
+            pkceSession?.codeChallenge?.let(::putCodeChallenge)
         }.toString()
         publicApi.postJson("recover", body) {
-            redirectUrl?.let { url.parameters.append("redirect_to", it) }
+            redirectUrl?.let { url.parameters.append("redirect_to", appendFlowIdIfEnabled(it, pkceSession?.flowId)) }
         }
     }
 
@@ -504,8 +509,8 @@ internal class AuthImpl(
         return user
     }
 
-    override suspend fun exchangeCodeForSession(code: String, saveSession: Boolean): UserSession {
-        val codeVerifier = codeVerifierCache.loadCodeVerifier()
+    override suspend fun exchangeCodeForSession(code: String, saveSession: Boolean, flowId: String?): UserSession {
+        val codeVerifier = codeVerifierCache.retrievePKCEVerifier(flowId)
         require(codeVerifier != null) {
             "No code verifier stored. Make sure to use `getOAuthUrl` for the OAuth Url to prepare the PKCE flow."
         }
@@ -513,7 +518,7 @@ internal class AuthImpl(
             put("auth_code", code)
             put("code_verifier", codeVerifier)
         }).safeBody<UserSession>()
-        codeVerifierCache.deleteCodeVerifier()
+        codeVerifierCache.removePKCEVerifier(flowId)
         if (saveSession) {
             importSession(session, source = SessionSource.External)
         }
@@ -754,13 +759,17 @@ internal class AuthImpl(
         additionalConfig: ExternalAuthConfigDefaults.() -> Unit
     ): String {
         val config = ExternalAuthConfigDefaults().apply(additionalConfig)
-        val codeChallenge = preparePKCEIfEnabled()
-        codeChallenge?.let {
-            config.queryParams["code_challenge"] = it
+        val pkceSession = preparePKCEIfEnabled()
+        pkceSession?.let { (codeChallenge, _) ->
+            config.queryParams["code_challenge"] = codeChallenge
             config.queryParams["code_challenge_method"] = PKCEConstants.CHALLENGE_METHOD
         }
         return resolveUrl(buildString {
-            append("$url?provider=${provider.name}&redirect_to=${redirectUrl?.encodeURLParameter()}")
+            append("$url?provider=${provider.name}")
+            if(redirectUrl != null) {
+                append("&redirect_to=")
+                append(appendFlowIdIfEnabled(redirectUrl, pkceSession?.flowId).encodeURLParameter())
+            }
             if (config.scopes.isNotEmpty()) append("&scopes=${config.scopes.joinToString("+")}")
             if (config.queryParams.isNotEmpty()) {
                 for ((key, value) in config.queryParams) {
@@ -771,7 +780,7 @@ internal class AuthImpl(
     }
 
     override suspend fun clearSession() {
-        codeVerifierCache.deleteCodeVerifier()
+        codeVerifierCache.removeAllPKCEVerifiers()
         sessionManager.deleteSession()
         setSessionStatus(SessionStatus.NotAuthenticated(true))
         stopAutoRefreshForCurrentSession()
@@ -794,13 +803,14 @@ internal class AuthImpl(
     /**
      * Prepares PKCE if enabled and returns the code challenge.
      */
-    private fun preparePKCEIfEnabled(): String? {
+    private fun preparePKCEIfEnabled(isPasswordRecovery: Boolean = false, onEvictFlow: (String) -> Unit = {}): PKCESession? {
         if (this.config.flowType != FlowType.PKCE) return null
-        val codeVerifier = generateCodeVerifier()
+        val codeVerifier = generateCodeVerifier() + if(isPasswordRecovery) "/recovery" else ""
+        val flowId = generatePKCEFlowId()
         authScope.launch {
-            supabaseClient.auth.codeVerifierCache.saveCodeVerifier(codeVerifier)
+            supabaseClient.auth.codeVerifierCache.storePKCEVerifier(flowId, codeVerifier, onEvictFlow)
         }
-        return generateCodeChallenge(codeVerifier)
+        return PKCESession(generateCodeChallenge(codeVerifier), flowId)
     }
 
 }
