@@ -19,6 +19,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.put
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -79,6 +82,43 @@ class ResumableUploadTest {
             val timeout = assertNotNull(firstChunkTimeout.await())
             assertEquals(HttpTimeoutConfig.INFINITE_TIMEOUT_MS, timeout.requestTimeoutMillis)
             assertEquals(60.seconds.inWholeMilliseconds, timeout.socketTimeoutMillis)
+        }
+    }
+
+    @OptIn(ExperimentalEncodingApi::class)
+    @Test
+    fun testTheUserMetadataIsSentWhenTheUploadIsCreated() {
+        runTest {
+            var uploadMetadata: String? = null
+            val client = createMockedSupabaseClient(
+                configuration = {
+                    install(Storage) {
+                        resumable {
+                            cache = MemoryResumableCache()
+                        }
+                    }
+                }
+            ) { request ->
+                uploadMetadata = request.headers["Upload-Metadata"]
+                respond(
+                    "",
+                    HttpStatusCode.Created,
+                    headersOf(HttpHeaders.Location, "https://projectref.supabase.co/upload")
+                )
+            }
+            client.storage[bucketId].resumable.createOrContinueUpload(
+                data = ByteArray(1),
+                source = "source",
+                path = "path"
+            ) {
+                userMetadata {
+                    put("owner", "me")
+                }
+            }
+            val metadata = assertNotNull(uploadMetadata).split(",").associate {
+                it.substringBefore(" ") to Base64.decode(it.substringAfter(" ")).decodeToString()
+            }
+            assertEquals("""{"owner":"me"}""", metadata["metadata"])
         }
     }
 
