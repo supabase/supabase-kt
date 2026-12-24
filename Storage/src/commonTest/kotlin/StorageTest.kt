@@ -26,8 +26,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.fail
 import kotlin.time.Clock
 
 class StorageTest {
@@ -142,6 +144,19 @@ class StorageTest {
             }
             client.storage.purgeBucketCache(name) {
                 transformations = false
+            }
+        }
+    }
+
+    @Test
+    fun testPurgeBucketCacheRejectsAnEmptyId() {
+        runTest {
+            client = createMockedSupabaseClient(configuration = configureClient) {
+                fail("No request should be sent, but got ${it.url}")
+            }
+            assertFailsWith<IllegalArgumentException> { client.storage.purgeBucketCache("") }
+            assertFailsWith<IllegalArgumentException> {
+                client.storage.purgeBucketCache("") { transformations = false }
             }
         }
     }

@@ -168,7 +168,7 @@ interface Storage : MainPlugin<Storage.Config>, CustomSerializationPlugin {
      *
      * @param id The unique identifier of the bucket you would like to purge from cache.
      * @param options Optional purge cache options.
-     * @throws IllegalArgumentException if [id] contains a `.` or `..` segment
+     * @throws IllegalArgumentException if [id] is empty or contains a `.` or `..` segment
      */
     suspend fun purgeBucketCache(
         id: String,
@@ -341,6 +341,8 @@ internal class StorageImpl(override val supabaseClient: SupabaseClient, override
     }
 
     override suspend fun purgeBucketCache(id: String, options: PurgeCacheOptions.() -> Unit) {
+        // `DELETE /cdn/` purges every bucket of the project, and the server answers with a success
+        require(id.isNotEmpty()) { "The bucket id must not be empty" }
         val options = PurgeCacheOptions().apply(options)
         api.delete("cdn/${storagePath(id)}") {
             if(options.transformations) {
