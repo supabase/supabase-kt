@@ -168,7 +168,7 @@ interface Storage : MainPlugin<Storage.Config>, CustomSerializationPlugin {
      *
      * @param id The unique identifier of the bucket you would like to purge from cache.
      * @param options Optional purge cache options.
-     * @throws IllegalArgumentException if [id] contains a `.` or `..` segment
+     * @throws IllegalArgumentException if [id] is empty or contains a `.` or `..` segment
      */
     suspend fun purgeBucketCache(
         id: String,
