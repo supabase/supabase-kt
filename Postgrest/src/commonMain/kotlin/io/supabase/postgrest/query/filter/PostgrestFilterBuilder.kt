@@ -299,32 +299,32 @@ class PostgrestFilterBuilder(
     /**
      * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] is equal to [value]
      */
-    infix fun <T, V> KProperty1<T, V>.eq(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.EQ, value))
+    infix fun <T, V : Any> KProperty1<T, V?>.eq(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.EQ, value))
 
     /**
      * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] is not equal to [value]
      */
-    infix fun <T, V> KProperty1<T, V>.neq(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.NEQ, value))
+    infix fun <T, V : Any> KProperty1<T, V?>.neq(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.NEQ, value))
 
     /**
      * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] is greater than [value]
      */
-    infix fun <T, V> KProperty1<T, V>.gt(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.GT, value))
+    infix fun <T, V : Any> KProperty1<T, V?>.gt(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.GT, value))
 
     /**
      * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] is greater than or equal to [value]
      */
-    infix fun <T, V> KProperty1<T, V>.gte(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.GTE, value))
+    infix fun <T, V : Any> KProperty1<T, V?>.gte(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.GTE, value))
 
     /**
      * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] is less than [value]
      */
-    infix fun <T, V> KProperty1<T, V>.lt(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.LT, value))
+    infix fun <T, V : Any> KProperty1<T, V?>.lt(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.LT, value))
 
     /**
      * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] is less than or equal to [value]
      */
-    infix fun <T, V> KProperty1<T, V>.lte(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.LTE, value))
+    infix fun <T, V : Any> KProperty1<T, V?>.lte(value: V) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.LTE, value))
 
     /**
      * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] matches the specified [pattern]
@@ -349,7 +349,9 @@ class PostgrestFilterBuilder(
     infix fun <T, V> KProperty1<T, V>.imatch(pattern: String) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.IMATCH, pattern))
 
     /**
-     * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] equals to one of these values: null,true,false,unknown
+     * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] equals to one of these values: null,true,false,unknown.
+     *
+     * This is the filter to match `NULL`. The comparison filters such as [eq] don't accept `null`.
      */
     infix fun <T, V> KProperty1<T, V>.isExact(value: Boolean?) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.IS, value))
 
