@@ -15,6 +15,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.time.Instant
 
+data class NullableKPropTest(val stringProp: String?, val intProp: Int?)
+
 @Serializable
 data class TestData(@SerialName("created_at") val createdAt: Instant)
 
@@ -744,6 +746,29 @@ class PostgrestFilterBuilderTest {
             KPropTest::intProp isIn listOf(1, 2)
         }
         assertEquals("intProp=in.(1,2)", filter)
+    }
+
+    @Test
+    fun propFiltersAcceptANullableProperty() {
+        val filters = mapOf<String, PostgrestFilterBuilder.() -> Unit>(
+            "stringProp=eq.a" to { NullableKPropTest::stringProp eq "a" },
+            "intProp=neq.1" to { NullableKPropTest::intProp neq 1 },
+            "intProp=gt.1" to { NullableKPropTest::intProp gt 1 },
+            "intProp=gte.1" to { NullableKPropTest::intProp gte 1 },
+            "intProp=lt.1" to { NullableKPropTest::intProp lt 1 },
+            "intProp=lte.1" to { NullableKPropTest::intProp lte 1 },
+            "intProp=in.(1,2)" to { NullableKPropTest::intProp isIn listOf(1, 2) },
+            "intProp=not.in.(1,2)" to { NullableKPropTest::intProp notIn listOf(1, 2) },
+        )
+        filters.forEach { (expected, filter) -> assertEquals(expected, filterToString(filter)) }
+    }
+
+    @Test
+    fun propIsExactNull() {
+        val filter = filterToString {
+            NullableKPropTest::stringProp isExact null
+        }
+        assertEquals("stringProp=is.null", filter)
     }
 
     @Test

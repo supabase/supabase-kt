@@ -53,6 +53,17 @@ To fix it, upgrade that dependency to a version built on supabase-kt 4.0.0. You 
 ./gradlew :app:dependencies | grep io.github.jan-tennert.supabase
 ```
 
+### Postgrest: property filters don't accept `null`
+
+`eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `isIn` and `notIn` on a property no longer compile with a `null` value. Before, `null` was sent as the text `null`, so the filter didn't match the rows where the column is `NULL`. Use `isExact` to match them. Nullable properties still work with a non-null value.
+
+```kotlin
+// Before
+Task::note eq note
+// After, if note can be null
+if (note == null) Task::note isExact null else Task::note eq note
+```
+
 ### Behavior changes in 4.0.0-alpha-2
 
 These fixes change what some calls do. Check them if you upgrade from 3.X or from `4.0.0-alpha-1`.
