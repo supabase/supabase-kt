@@ -358,12 +358,12 @@ class PostgrestFilterBuilder(
     /**
      * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] is in the specified [list]
      */
-    infix fun <T, V> KProperty1<T, V>.isIn(list: List<V>) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.IN, list))
+    infix fun <T, V : Any> KProperty1<T, V?>.isIn(list: List<V>) = filter(FilterOperation(propertyConversionMethod(this), FilterOperator.IN, list))
 
     /**
      * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] is not in the specified [list]
      */
-    infix fun <T, V> KProperty1<T, V>.notIn(list: List<V>) = filterNot(FilterOperation(propertyConversionMethod(this), FilterOperator.IN, list))
+    infix fun <T, V : Any> KProperty1<T, V?>.notIn(list: List<V>) = filterNot(FilterOperation(propertyConversionMethod(this), FilterOperator.IN, list))
 
     /**
      * Finds all rows where the value of the column with the name of the [KProperty1] converted using [propertyConversionMethod] is strictly left of [range]
