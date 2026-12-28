@@ -17,6 +17,7 @@ import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -168,6 +169,14 @@ class ResumableUploadTest {
         }
     }
 
+    @Test
+    fun testResumingAfterAFailedChunkStartsFromTheServerOffset() {
+        runTest {
+            val patches = uploadTwoChunks(firstPatchStatus = HttpStatusCode.BadGateway, pauseDuringFirstChunk = true)
+            assertEquals(listOf(0L to 1.toByte(), 0L to 1.toByte(), 1024L to 2.toByte()), patches)
+        }
+    }
+
     /**
      * Runs [duringFirstChunk] while the server still handles the first of three chunks
      */
@@ -227,8 +236,13 @@ class ResumableUploadTest {
         assertEquals(listOf(0L to 1.toByte(), 1024L to 2.toByte(), 2048L to 3.toByte()), patches)
     }
 
-    private suspend fun uploadTwoChunks(firstPatchStatus: HttpStatusCode): List<Pair<Long, Byte>> {
+    private suspend fun uploadTwoChunks(
+        firstPatchStatus: HttpStatusCode,
+        pauseDuringFirstChunk: Boolean = false
+    ): List<Pair<Long, Byte>> {
         val chunkSize = 1024
+        val firstChunkStarted = CompletableDeferred<Unit>()
+        val firstChunkCanFail = CompletableDeferred<Unit>()
         val patches = mutableListOf<Pair<Long, Byte>>()
         var serverOffset = 0L
         val client = createMockedSupabaseClient(
@@ -254,7 +268,11 @@ class ResumableUploadTest {
                     val body = request.body.toByteArray()
                     patches += offset to body.first()
                     when {
-                        patches.size == 1 -> respondError(firstPatchStatus)
+                        patches.size == 1 -> {
+                            firstChunkStarted.complete(Unit)
+                            firstChunkCanFail.await()
+                            respondError(firstPatchStatus)
+                        }
                         offset != serverOffset -> respondError(HttpStatusCode.Conflict)
                         else -> {
                             serverOffset += body.size
@@ -271,6 +289,13 @@ class ResumableUploadTest {
             path = "path"
         )
         upload.startOrResumeUploading()
+        firstChunkStarted.await()
+        if (pauseDuringFirstChunk) upload.pause()
+        firstChunkCanFail.complete(Unit)
+        if (pauseDuringFirstChunk) {
+            withContext(Dispatchers.Default) { delay(300.milliseconds) } //the upload stops after the retry timeout
+            upload.startOrResumeUploading()
+        }
         upload.stateFlow.test {
             do {
                 val state = awaitItem()
