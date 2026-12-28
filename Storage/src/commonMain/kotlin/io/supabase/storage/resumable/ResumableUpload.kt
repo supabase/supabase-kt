@@ -71,6 +71,7 @@ sealed interface ResumableUpload {
 
     /**
      * Starts or resumes this upload. Location url may be retrieved from the cache, so can start of after your program crashed or the network reconnected.
+     * If the upload is already running, this method does nothing. If it was paused and still sends its current chunk, it goes on after that chunk.
      */
     suspend fun startOrResumeUploading()
 
