@@ -104,6 +104,7 @@ internal class ResumableUploadImpl(
     private lateinit var dataStream: ByteReadChannel
     private val startMutex = Mutex()
     private var uploadJob: Job? = null
+    private var updateOffset = false //kept across pause and resume, as a failed chunk was already read from the data stream
     val logger = storageApi.supabaseClient.logger
 
     override suspend fun pause() {
@@ -123,7 +124,6 @@ internal class ResumableUploadImpl(
         uploadJob = scope.launch {
             previousJob?.join() //a paused upload still sends its current chunk, and two loops would share the data stream and the offset
             if(_stateFlow.value.isDone) return@launch
-            var updateOffset = false
             while (offset < size) {
                 if(paused.load() || !isActive) return@launch //check if paused or the scope is still active
                 if(updateOffset) { //after an upload error we retrieve the server offset and update the data stream to avoid conflicts
