@@ -120,10 +120,11 @@ import kotlin.time.Duration
             }
         } catch(e: Exception) {
             currentCoroutineContext().ensureActive()
-            logger.w(e) { """
-                Error while trying to connect to realtime websocket. Trying again in ${config.reconnectDelay}
-                URL: $websocketUrl
-                """.trimIndent() }
+            // Not passed as the throwable: Ktor's timeout exceptions have the full URL, and so the API key, in their message
+            logger.w {
+                "Error while trying to connect to realtime websocket. Trying again in ${config.reconnectDelay}\n" +
+                    "URL: $websocketUrl\n${e.stackTraceToString()}".withoutQueryStrings()
+            }
             if(reconnect) {
                 isReconnecting.store(false)
             }
