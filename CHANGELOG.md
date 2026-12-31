@@ -1,5 +1,14 @@
 # Changelog
 
+### 4.0.0-alpha-3 - December 30, 2026
+
+Pre-release. See [MIGRATION.md](MIGRATION.md) for the behavior changes in this version.
+
+### Security
+
+* fix(realtime): **keep the API key out of the connection error log** by @safaorhan in https://github.com/supabase/supabase-kt/pull/1551
+  The warning for a failed realtime connection is on by default and contained the websocket URL with the API key. On a server that can be a secret key. If your logs contain this warning with a secret key, rotate the key.
+
 ### 4.0.0-alpha-2 - December 22, 2026
 
 Pre-release. See [MIGRATION.md](MIGRATION.md) for the behavior changes in this version.

@@ -1,7 +1,7 @@
 # Migrating from version 3.X to 4.0.0
 
 > [!NOTE]
-> 4.0.0 is in pre-release. The latest pre-release is `4.0.0-alpha-2`. `4.0.0-alpha-1` was the first version published under `io.supabase`. The latest stable release is still 3.9.0, which uses the `io.github.jan-tennert.supabase` group and the `io.github.jan.supabase` package.
+> 4.0.0 is in pre-release. The latest pre-release is `4.0.0-alpha-3`. `4.0.0-alpha-1` was the first version published under `io.supabase`. The latest stable release is still 3.9.0, which uses the `io.github.jan-tennert.supabase` group and the `io.github.jan.supabase` package.
 
 ### New Maven group and package name
 
@@ -63,6 +63,12 @@ Task::note eq note
 // After, if note can be null
 if (note == null) Task::note isExact null else Task::note eq note
 ```
+
+### Behavior changes in 4.0.0-alpha-3
+
+#### Realtime
+
+- The "Error while trying to connect to realtime websocket" warning no longer contains URL query strings, because they include the API key. A custom logging processor no longer gets the exception as `throwable` for this warning. Its stack trace is part of the message instead.
 
 ### Behavior changes in 4.0.0-alpha-2
 
