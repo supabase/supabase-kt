@@ -20,6 +20,7 @@ import io.supabase.testing.respondJson
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
+import io.supabase.auth.resetSessionStatusForBackground
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -102,6 +103,35 @@ class AuthTest {
             assertIs<SessionStatus.Authenticated>(client.auth.sessionStatus.value)
             assertEquals(session, sessionManager.loadSessionOrNull())
         }
+    }
+
+    @Test
+    fun testBackgroundKeepsAuthenticatedStatusWhenResetDisabled() = runTest {
+        client = createMockedSupabaseClient(configuration = {
+            install(Auth) {
+                minimalConfig()
+                resetStatusOnBackground = false
+            }
+        })
+        client.auth.awaitInitialization()
+        client.auth.importSession(userSession())
+        assertIs<SessionStatus.Authenticated>(client.auth.sessionStatus.value)
+        client.auth.resetSessionStatusForBackground()
+        assertIs<SessionStatus.Authenticated>(client.auth.sessionStatus.value)
+    }
+
+    @Test
+    fun testBackgroundResetsStatusToInitializingByDefault() = runTest {
+        client = createMockedSupabaseClient(configuration = {
+            install(Auth) {
+                minimalConfig()
+            }
+        })
+        client.auth.awaitInitialization()
+        client.auth.importSession(userSession())
+        assertIs<SessionStatus.Authenticated>(client.auth.sessionStatus.value)
+        client.auth.resetSessionStatusForBackground()
+        assertIs<SessionStatus.Initializing>(client.auth.sessionStatus.value)
     }
 
     @Test
