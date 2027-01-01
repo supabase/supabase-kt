@@ -341,7 +341,6 @@ internal class StorageImpl(override val supabaseClient: SupabaseClient, override
     }
 
     override suspend fun purgeBucketCache(id: String, options: PurgeCacheOptions.() -> Unit) {
-        // `DELETE /cdn/` purges every bucket of the project, and the server answers with a success
         require(id.isNotBlank()) { "The bucket id must not be empty" }
         val options = PurgeCacheOptions().apply(options)
         api.delete("cdn/${storagePath(id)}") {
