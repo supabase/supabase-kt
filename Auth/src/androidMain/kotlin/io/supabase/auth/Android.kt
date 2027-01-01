@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 import io.supabase.SupabaseClient
 import io.supabase.annotations.SupabaseInternal
+import io.supabase.auth.PKCEConstants.PKCE_FLOW_ID_PARAM
 import io.supabase.auth.url.handledUrlParameterError
 import io.supabase.auth.user.UserSession
 import kotlinx.coroutines.launch
@@ -58,9 +59,10 @@ fun SupabaseClient.handleDeeplinks(
                 return
             }
             val code = data.getQueryParameter("code") ?: return
+            val flowId = data.getQueryParameter(PKCE_FLOW_ID_PARAM)
             (auth as AuthImpl).authScope.launch {
                 try {
-                    this@handleDeeplinks.auth.exchangeCodeForSession(code)
+                    this@handleDeeplinks.auth.exchangeCodeForSession(code, flowId = flowId)
                     onSessionSuccess(this@handleDeeplinks.auth.currentSessionOrNull() ?: error("No session available"))
                 } catch (e: Throwable) {
                     onError(e)

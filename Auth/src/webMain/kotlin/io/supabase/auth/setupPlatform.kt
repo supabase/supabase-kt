@@ -12,7 +12,10 @@ import io.supabase.auth.user.UserSession
 import io.supabase.logging.d
 import io.supabase.logging.w
 import io.ktor.util.PlatformUtils.IS_BROWSER
+import io.supabase.auth.PKCEConstants.PKCE_FLOW_ID_PARAM
 import org.w3c.dom.url.URL
+
+private data class PKCEResult(val code: String, val flowId: String?)
 
 private fun cleanQueryParams(bridge: BrowserBridge) {
     val newURL = consumeUrlParameter(Auth.QUERY_PARAMETERS, bridge.href)
@@ -45,21 +48,22 @@ private fun Auth.checkForQueryError(bridge: BrowserBridge): Boolean {
     return true
 }
 
-private fun Auth.checkForPKCECode(bridge: BrowserBridge): String? {
+private fun Auth.checkForPKCECode(bridge: BrowserBridge): PKCEResult? {
     val url = URL(bridge.href)
     if (handledUrlParameterError { url.searchParams.get(it) }) {
         cleanQueryParams(bridge)
         return null
     }
     val code = url.searchParams.get("code") ?: return null
+    val flowId = url.searchParams.get(PKCE_FLOW_ID_PARAM)
     cleanQueryParams(bridge)
-    return code
+    return PKCEResult(code, flowId)
 }
 
-private suspend fun Auth.handlePKCECode(code: String) {
+private suspend fun Auth.handlePKCECode(code: String, flowId: String?) {
     logger.d { "Found PCKE code: ${StringMasking.maskString(code, showLength = true)}" }
     try {
-        val session = exchangeCodeForSession(code)
+        val session = exchangeCodeForSession(code, flowId = flowId)
         importSession(session, source = SessionSource.External)
     } catch(e: Exception) {
         logger.w(e) { "Failed to exchange PCKE code for session" }
@@ -79,8 +83,8 @@ actual suspend fun Auth.setupPlatform() {
         when(config.flowType) {
             FlowType.PKCE -> {
                 logger.d { "Using PCKE flow type, checking for PCKE code..." }
-                val code = checkForPKCECode(config.browserBridge!!) ?: return initDone()
-                handlePKCECode(code)
+                val result = checkForPKCECode(config.browserBridge!!) ?: return initDone()
+                handlePKCECode(result.code, result.flowId)
             }
             FlowType.IMPLICIT -> {
                 logger.d { "Using IMPLICIT flow type, checking for hash..." }

@@ -10,6 +10,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Routing
 import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
+import io.supabase.auth.PKCEConstants.PKCE_FLOW_ID_PARAM
 
 internal fun Routing.configureRoutes(
     auth: Auth,
@@ -20,7 +21,8 @@ internal fun Routing.configureRoutes(
         if (auth.handledUrlParameterError { call.parameters[it] }) {
             auth.errorResponse(this)
         } else if(code != null) {
-            val session = auth.exchangeCodeForSession(code, false)
+            val flowId = call.parameters[PKCE_FLOW_ID_PARAM]
+            val session = auth.exchangeCodeForSession(code, false, flowId = flowId)
             onSuccess(session)
             auth.logger.d {
                 "Successfully authenticated user with OAuth using the PKCE flow"
