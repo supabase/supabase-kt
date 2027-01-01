@@ -18,6 +18,12 @@ class PostgrestFilterBuilder(
     val params: Map<String, List<String>>
         get() = _params.toMap()
 
+    private fun appendFilter(column: String, filter: String) {
+        // Inside an `or`/`and` group the column is not a query key, so PostgREST never reads it as an option.
+        val key = if (isInLogicalExpression) column else quoteReservedColumn(column)
+        _params[key] = (_params[key] ?: emptyList()) + filter
+    }
+
     /**
      * Adds a negated filter to the query
      */
@@ -27,8 +33,7 @@ class PostgrestFilterBuilder(
      * Adds a negated filter to the query
      */
     fun filterNot(operation: FilterOperation) {
-        val columnValue = params[operation.column] ?: emptyList()
-        _params[operation.column] = columnValue + listOf("not.${operation.operator.identifier}.${operation.escapedValue(isInLogicalExpression)}")
+        appendFilter(operation.column, "not.${operation.operator.identifier}.${operation.escapedValue(isInLogicalExpression)}")
     }
 
     /**
@@ -42,8 +47,7 @@ class PostgrestFilterBuilder(
      * Adds a filter to the query
      */
     fun filter(operation: FilterOperation) {
-        val columnValue = params[operation.column] ?: emptyList()
-        _params[operation.column] = columnValue + listOf("${operation.operator.identifier}.${operation.escapedValue(isInLogicalExpression)}")
+        appendFilter(operation.column, "${operation.operator.identifier}.${operation.escapedValue(isInLogicalExpression)}")
     }
 
     /**
@@ -83,8 +87,7 @@ class PostgrestFilterBuilder(
 
     private fun filterQuantifiedLike(column: String, operator: String, patterns: List<String>) {
         val array = patterns.joinToString(",", prefix = "{", postfix = "}") { escapeArrayLiteralElement(it) }
-        val columnValue = params[column] ?: emptyList()
-        _params[column] = columnValue + listOf("$operator.${quoteInLogicalExpression(array, isInLogicalExpression)}")
+        appendFilter(column, "$operator.${quoteInLogicalExpression(array, isInLogicalExpression)}")
     }
 
     /**
@@ -243,8 +246,7 @@ class PostgrestFilterBuilder(
     fun textSearch(column: String, query: String, textSearchType: TextSearchType, config: String? = null): PostgrestFilterBuilder {
         val configPart = if (config === null) "" else "(${config})"
         val value = if (isInLogicalExpression) escapeValue(query) else query
-        val columnValue = params[column] ?: emptyList()
-        _params[column] = columnValue + listOf("${textSearchType.identifier}fts${configPart}.${value}")
+        appendFilter(column, "${textSearchType.identifier}fts${configPart}.${value}")
         return this
     }
 
@@ -415,4 +417,18 @@ class PostgrestFilterBuilder(
         }
     }
     return "($formattedFilter)"
+}
+
+private val reservedQueryKeys = setOf("select", "columns", "on_conflict")
+private val reservedEmbeddableQueryKeys = setOf("order", "limit", "offset", "and", "or")
+
+/**
+ * Double-quotes a filter column that PostgREST would read as a request option: a whole key in
+ * [reservedQueryKeys], or a last `.` segment in [reservedEmbeddableQueryKeys]. Otherwise PostgREST drops the filter.
+ */
+internal fun quoteReservedColumn(column: String): String {
+    if (column in reservedQueryKeys) return "\"$column\""
+    val lastSegment = column.substringAfterLast('.')
+    if (lastSegment !in reservedEmbeddableQueryKeys) return column
+    return column.dropLast(lastSegment.length) + "\"$lastSegment\""
 }
