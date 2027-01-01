@@ -168,9 +168,11 @@ class AuthTest {
         runTest {
             val newSession = userSession()
             client = createMockedSupabaseClient(configuration = {
+                coroutineDispatcher = StandardTestDispatcher(testScheduler)
                 install(Auth) {
                     minimalConfig()
                     alwaysAutoRefresh = true
+                    authScope = backgroundScope
                 }
                 defaultLogLevel = LogLevel.DEBUG
             }) {
@@ -194,9 +196,11 @@ class AuthTest {
     fun testAutoRefreshFailureServerErrorValidSession() {
         runTest {
             client = createMockedSupabaseClient(configuration = {
+                coroutineDispatcher = StandardTestDispatcher(testScheduler)
                 install(Auth) {
                     minimalConfig()
                     alwaysAutoRefresh = true
+                    authScope = backgroundScope
                 }
                 defaultLogLevel = LogLevel.DEBUG
             }) {
