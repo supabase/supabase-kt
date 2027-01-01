@@ -155,6 +155,7 @@ class StorageTest {
                 fail("No request should be sent, but got ${it.url}")
             }
             assertFailsWith<IllegalArgumentException> { client.storage.purgeBucketCache("") }
+            assertFailsWith<IllegalArgumentException> { client.storage.purgeBucketCache(" ") }
             assertFailsWith<IllegalArgumentException> {
                 client.storage.purgeBucketCache("") { transformations = false }
             }
