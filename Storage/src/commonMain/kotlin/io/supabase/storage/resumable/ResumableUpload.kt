@@ -26,6 +26,7 @@ import io.ktor.utils.io.readFully
 import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -35,6 +36,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.math.min
 
@@ -68,6 +71,7 @@ sealed interface ResumableUpload {
 
     /**
      * Starts or resumes this upload. Location url may be retrieved from the cache, so can start of after your program crashed or the network reconnected.
+     * If the upload is already running, this method does nothing. If it was paused and still sends its current chunk, it goes on after that chunk.
      */
     suspend fun startOrResumeUploading()
 
@@ -98,6 +102,9 @@ internal class ResumableUploadImpl(
     private val scope = CoroutineScope(coroutineDispatcher)
     private val config = storageApi.supabaseClient.storage.config.resumable
     private lateinit var dataStream: ByteReadChannel
+    private val startMutex = Mutex()
+    private var uploadJob: Job? = null
+    private var updateOffset = false //kept across pause and resume, as a failed chunk was already read from the data stream
     val logger = storageApi.supabaseClient.storage.logger
 
     override suspend fun pause() {
@@ -110,11 +117,13 @@ internal class ResumableUploadImpl(
         removeFromCache()
     }
 
-    override suspend fun startOrResumeUploading() {
+    override suspend fun startOrResumeUploading() = startMutex.withLock {
         paused.compareAndSet(expectedValue = true, newValue = false)
         if(!::dataStream.isInitialized) dataStream = createDataStream(offset)
-        scope.launch {
-            var updateOffset = false
+        val previousJob = uploadJob
+        uploadJob = scope.launch {
+            previousJob?.join() //a paused upload still sends its current chunk, and two loops would share the data stream and the offset
+            if(_stateFlow.value.isDone) return@launch
             while (offset < size) {
                 if(paused.load() || !isActive) return@launch //check if paused or the scope is still active
                 if(updateOffset) { //after an upload error we retrieve the server offset and update the data stream to avoid conflicts
