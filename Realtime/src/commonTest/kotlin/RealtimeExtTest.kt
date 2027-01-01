@@ -1,5 +1,6 @@
 import app.cash.turbine.test
 import io.supabase.postgrest.Postgrest
+import io.supabase.postgrest.from
 import io.supabase.realtime.CallbackManager
 import io.supabase.realtime.PostgresAction
 import io.supabase.realtime.PostgresJoinConfig
@@ -8,10 +9,12 @@ import io.supabase.realtime.channel
 import io.supabase.realtime.postgresListDataFlow
 import io.supabase.realtime.postgresSingleDataFlow
 import io.supabase.realtime.presenceDataFlow
+import io.supabase.realtime.selectSingleValueAsFlow
 import io.supabase.serializer.KotlinXSerializer
 import io.supabase.testing.pathAfterVersion
 import io.ktor.client.engine.mock.respond
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
@@ -24,6 +27,9 @@ import kotlin.time.Clock
 
 @Serializable
 data class DummyData(val key: Int, val content: String = "")
+
+@Serializable
+data class ProfileData(@SerialName("user_id") val userId: Int)
 
 class RealtimeExtTest {
 
@@ -158,6 +164,33 @@ class RealtimeExtTest {
                     val urlFilter = it.url.parameters["id"]
                     assertEquals("eq.0", urlFilter)
                     respond(Json.encodeToJsonElement(DummyData(0, "content")).toString()) //1.
+                },
+                supabaseConfig = {
+                    install(Postgrest)
+                }
+            )
+        }
+    }
+
+    @Test
+    fun testSelectSingleValueAsFlowConvertsPrimaryKey() {
+        runTest {
+            createTestClient(
+                wsHandler = { i, o ->
+                    handleSubscribe(i, o, "channelId") {
+                        assertEquals("user_id=eq.0", it.config.postgresChanges.first().filter)
+                    }
+                },
+                supabaseHandler = {
+                    val dataFlow = it.from("table").selectSingleValueAsFlow(ProfileData::userId, "channelId") {
+                        eq("user_id", 0)
+                    }
+                    dataFlow.test(FLOW_TIMEOUT) {
+                        assertEquals(ProfileData(0), awaitItem())
+                    }
+                },
+                mockEngineHandler = {
+                    respond(Json.encodeToJsonElement(ProfileData(0)).toString())
                 },
                 supabaseConfig = {
                     install(Postgrest)
