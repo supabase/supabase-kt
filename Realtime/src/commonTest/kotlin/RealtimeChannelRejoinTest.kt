@@ -5,24 +5,32 @@ import io.supabase.realtime.Realtime
 import io.supabase.realtime.RealtimeChannel
 import io.supabase.realtime.RealtimeChannelBuilder
 import io.supabase.realtime.RealtimeChannelError
+import io.supabase.realtime.RealtimeChannelJoinException
 import io.supabase.realtime.RealtimeChannelImpl
 import io.supabase.realtime.RealtimeMessage
 import io.supabase.realtime.channel
 import io.supabase.realtime.postgresChangeFlow
 import io.supabase.realtime.realtime
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -148,7 +156,7 @@ class RealtimeChannelRejoinTest {
                 put("status", "error")
                 put("response", buildJsonObject { put("reason", "unmatched topic") })
             }, "5", joinRef))
-            withContext(Dispatchers.Default) { delay(300.milliseconds) }
+            delay(300.milliseconds)
             expectNoEvents()
         }
     }
@@ -179,7 +187,7 @@ class RealtimeChannelRejoinTest {
         val channel = client.channel(channelId)
         channel.errorFlow().test {
             val (socket, _) = subscribe(channel, sockets)
-            withContext(Dispatchers.Default) { delay(1.seconds) }
+            delay(1.seconds)
             expectNoEvents()
             socket.sent.expectNoEvents()
         }
@@ -232,7 +240,7 @@ class RealtimeChannelRejoinTest {
         awaitSent(sockets.created.single(), RealtimeChannel.CHANNEL_EVENT_JOIN)
         client.realtime.removeChannel(channel)
         // The timeout and the rejoin after it
-        withContext(Dispatchers.Default) { delay(500.milliseconds) }
+        delay(500.milliseconds)
         assertNull(client.realtime.subscriptions[topic])
         assertEquals(1, sockets.created.size, "A rejoin would connect again")
     }
@@ -252,11 +260,144 @@ class RealtimeChannelRejoinTest {
             assertEquals(RealtimeChannelError.Type.TIMED_OUT, awaitItem().type)
             socket.push(subscribed())
             channel.awaitStatus(RealtimeChannel.Status.SUBSCRIBED)
-            withContext(Dispatchers.Default) { delay(1500.milliseconds) }
+            delay(1500.milliseconds)
             socket.sent.expectNoEvents()
             assertEquals(RealtimeChannel.Status.SUBSCRIBED, channel.status.value)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun testBlockingSubscribeFailsWhenTheChannelGivesUp() = runRejoinTest({ maxAttempts = 2 }) { client, sockets ->
+        val (socket, _, subscribing) = blockingSubscribe(client, sockets)
+        repeat(2) {
+            socket.push(rejected(awaitSent(socket, RealtimeChannel.CHANNEL_EVENT_JOIN)))
+        }
+        val failure = assertIs<RealtimeChannelJoinException>(awaitResult(subscribing).exceptionOrNull())
+        assertEquals(RealtimeChannelError.Type.JOIN_REJECTED, failure.error?.type)
+        assertEquals("RealtimeDisabledForConfiguration: Unable to subscribe to changes", failure.error?.reason)
+    }
+
+    @Test
+    fun testBlockingSubscribeFailsWhenTheChannelIsClosed() = runRejoinTest { client, sockets ->
+        val (socket, _, subscribing) = blockingSubscribe(client, sockets)
+        socket.push(close(awaitSent(socket, RealtimeChannel.CHANNEL_EVENT_JOIN).joinRef))
+        assertNull(assertIs<RealtimeChannelJoinException>(awaitResult(subscribing).exceptionOrNull()).error)
+    }
+
+    // removeChannel() also leaves a channel that's still joining
+    @Test
+    fun testBlockingSubscribeFailsWhenTheChannelIsRemoved() = runRejoinTest { client, sockets ->
+        val (socket, _, subscribing) = blockingSubscribe(client, sockets)
+        awaitSent(socket, RealtimeChannel.CHANNEL_EVENT_JOIN)
+        client.realtime.removeChannel(client.channel(channelId))
+        awaitSent(socket, RealtimeChannel.CHANNEL_EVENT_LEAVE)
+        assertNull(assertIs<RealtimeChannelJoinException>(awaitResult(subscribing).exceptionOrNull()).error)
+    }
+
+    // The channel rejoins once the client reconnects
+    @Test
+    fun testBlockingSubscribeWaitsThroughALostConnection() = runRejoinTest({ reconnectDelay = 10.milliseconds }) { client, sockets ->
+        val (lost, _, subscribing) = blockingSubscribe(client, sockets)
+        awaitSent(lost, RealtimeChannel.CHANNEL_EVENT_JOIN)
+        lost.lose()
+        awaitSocketCount(sockets, 2)
+        val replacement = sockets.created[1]
+        awaitSent(replacement, RealtimeChannel.CHANNEL_EVENT_JOIN)
+        replacement.push(subscribed())
+        assertTrue(awaitResult(subscribing).isSuccess)
+    }
+
+    // The channel won't rejoin once removed
+    @Test
+    fun testBlockingSubscribeFailsWhenRemovedWhileReconnecting() = runRejoinTest({ reconnectDelay = 1.hours }) { client, sockets ->
+        val (lost, channel, subscribing) = blockingSubscribe(client, sockets)
+        awaitSent(lost, RealtimeChannel.CHANNEL_EVENT_JOIN)
+        lost.lose()
+        awaitStatus(client, Realtime.Status.DISCONNECTED)
+        client.realtime.removeChannel(channel)
+        assertNull(assertIs<RealtimeChannelJoinException>(awaitResult(subscribing).exceptionOrNull()).error)
+    }
+
+    @Test
+    fun testSubscribeAfterGivingUpGetsAllItsAttempts() = runRejoinTest({ maxAttempts = 2 }) { client, sockets ->
+        val (socket, channel, first) = blockingSubscribe(client, sockets)
+        repeat(2) {
+            socket.push(rejected(awaitSent(socket, RealtimeChannel.CHANNEL_EVENT_JOIN)))
+        }
+        assertTrue(awaitResult(first).isFailure)
+        val second = backgroundScope.async { runCatching { channel.subscribe(blockUntilSubscribed = true) } }
+        socket.push(rejected(awaitSent(socket, RealtimeChannel.CHANNEL_EVENT_JOIN)))
+        awaitSent(socket, RealtimeChannel.CHANNEL_EVENT_JOIN)
+        socket.push(subscribed())
+        assertTrue(awaitResult(second).isSuccess)
+    }
+
+    @Test
+    fun testBlockingSubscribeFailsWhenDisconnectedWhileConnecting() = runRejoinTest { client, sockets ->
+        sockets.connectionFails = true
+        val channel = client.channel(channelId)
+        val subscribing = backgroundScope.async { runCatching { channel.subscribe(blockUntilSubscribed = true) } }
+        awaitConnectionAttempt(sockets)
+        client.realtime.disconnect()
+        assertNull(assertIs<RealtimeChannelJoinException>(awaitResult(subscribing).exceptionOrNull()).error)
+    }
+
+    // The attempt can't be cancelled, so its socket is closed when it connects
+    @Test
+    fun testDisconnectWhileConnectingClosesTheSocket() = runRejoinTest { client, sockets ->
+        val connecting = CompletableDeferred<Unit>()
+        sockets.connectionGate = connecting
+        val channel = client.channel(channelId)
+        val subscribing = backgroundScope.async { runCatching { channel.subscribe(blockUntilSubscribed = true) } }
+        awaitConnectionAttempt(sockets)
+        client.realtime.disconnect()
+        connecting.complete(Unit)
+        assertNull(assertIs<RealtimeChannelJoinException>(awaitResult(subscribing).exceptionOrNull()).error)
+        val socket = sockets.created.single()
+        assertFalse(socket.hasIncomingMessages, "The socket was left open")
+        socket.sent.expectNoEvents()
+        assertEquals(Realtime.Status.DISCONNECTED, client.realtime.status.value)
+    }
+
+    @Test
+    fun testFailedConnectionAfterDisconnectIsNotRetried() = runRejoinTest({ reconnectDelay = 10.milliseconds }) { client, sockets ->
+        val connecting = CompletableDeferred<Unit>()
+        sockets.connectionGate = connecting
+        sockets.connectionFails = true
+        val channel = client.channel(channelId)
+        val subscribing = backgroundScope.async { runCatching { channel.subscribe(blockUntilSubscribed = true) } }
+        awaitConnectionAttempt(sockets)
+        client.realtime.disconnect()
+        connecting.complete(Unit)
+        assertNull(assertIs<RealtimeChannelJoinException>(awaitResult(subscribing).exceptionOrNull()).error)
+        delay(500.milliseconds)
+        assertEquals(1, sockets.connectionAttempts, "The client tried to connect again after disconnect()")
+    }
+
+    @Test
+    fun testDisconnectStopsReconnectingAfterALostConnection() = runRejoinTest({ reconnectDelay = 100.milliseconds }) { client, sockets ->
+        client.realtime.connect()
+        sockets.created.single().lose()
+        awaitStatus(client, Realtime.Status.DISCONNECTED)
+        client.realtime.disconnect()
+        delay(500.milliseconds)
+        assertEquals(1, sockets.created.size, "The client reconnected after disconnect()")
+        // A later lost connection is still reconnected
+        val (socket, _) = subscribe(client.channel(channelId), sockets)
+        socket.lose()
+        awaitSocketCount(sockets, 3)
+    }
+
+    // The reconnect waits for reconnectDelay while it holds the lock for connecting
+    @Test
+    fun testConnectAfterDisconnectDoesNotWaitForTheReconnect() = runRejoinTest({ reconnectDelay = 1.hours }) { client, sockets ->
+        client.realtime.connect()
+        sockets.created.single().lose()
+        awaitStatus(client, Realtime.Status.DISCONNECTED)
+        client.realtime.disconnect()
+        awaitResult(backgroundScope.async { client.realtime.connect() })
+        assertEquals(2, sockets.created.size)
     }
 
     private fun runRejoinTest(
@@ -269,6 +410,8 @@ class RealtimeChannelRejoinTest {
                 wsHandler = { _, _ -> },
                 supabaseHandler = { test(it, sockets) },
                 realtimeConfig = {
+                    // The library runs on the test's scheduler, so its delays and timeouts use virtual time
+                    coroutineScope = backgroundScope
                     websocketFactory = sockets
                     disconnectOnNoSubscriptions = true
                     disconnectOnEmptyChannelsAfter = Duration.ZERO
@@ -289,22 +432,54 @@ class RealtimeChannelRejoinTest {
         return socket to joinRef
     }
 
+    // Connects, then subscribes with blockUntilSubscribed in the background
+    private suspend fun TestScope.blockingSubscribe(
+        client: SupabaseClient,
+        sockets: ScriptedWebsocketFactory,
+    ): Triple<ScriptedWebsocket, RealtimeChannel, Deferred<Result<Unit>>> {
+        client.realtime.connect()
+        val channel = client.channel(channelId)
+        val subscribing = backgroundScope.async { runCatching { channel.subscribe(blockUntilSubscribed = true) } }
+        return Triple(sockets.created.single(), channel, subscribing)
+    }
+
+    // withTimeoutOrNull, not withTimeout: its TimeoutCancellationException would only cancel the coroutine
+    // createTestClient runs the test in, which passes.
+    private suspend fun <T> awaitResult(deferred: Deferred<T>): T =
+        withTimeoutOrNull(FLOW_TIMEOUT) { deferred.await() } ?: fail("subscribe() didn't return within $FLOW_TIMEOUT")
+
+    private suspend fun awaitConnectionAttempt(sockets: ScriptedWebsocketFactory) {
+        withTimeoutOrNull(FLOW_TIMEOUT) {
+            while(sockets.connectionAttempts == 0) delay(10.milliseconds)
+        } ?: fail("The client didn't try to connect")
+    }
+
+    private suspend fun awaitSocketCount(sockets: ScriptedWebsocketFactory, count: Int) {
+        withTimeoutOrNull(FLOW_TIMEOUT) {
+            while(sockets.created.size < count) delay(10.milliseconds)
+        } ?: fail("The client didn't reconnect")
+    }
+
+    private suspend fun awaitStatus(client: SupabaseClient, expected: Realtime.Status) {
+        withTimeoutOrNull(FLOW_TIMEOUT) {
+            client.realtime.status.first { it == expected }
+        } ?: fail("The client's status didn't become $expected")
+    }
+
     private suspend fun awaitSent(socket: ScriptedWebsocket, event: String): RealtimeMessage {
         val message = socket.sent.awaitItem()
         assertEquals(event, message.event)
         return message
     }
 
-    // The library runs on its own dispatcher here, so give it real time to send something
+    // Gives the library time to send something
     private suspend fun assertNothingSent(socket: ScriptedWebsocket) {
-        withContext(Dispatchers.Default) { delay(300.milliseconds) }
+        delay(300.milliseconds)
         socket.sent.expectNoEvents()
     }
 
     private suspend fun RealtimeChannel.awaitStatus(expected: RealtimeChannel.Status) = status.test {
-        while(awaitItem() != expected) {
-
-        }
+        while(awaitItem() != expected) Unit
         cancelAndIgnoreRemainingEvents()
     }
 

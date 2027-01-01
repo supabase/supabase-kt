@@ -44,7 +44,10 @@ interface RealtimeChannel {
 
     /**
      * Subscribes to the channel
-     * @param blockUntilSubscribed if true, the method will block the coroutine until the [status] is [Status.SUBSCRIBED]
+     * @param blockUntilSubscribed if true, the method will block the coroutine until the [status] is [Status.SUBSCRIBED].
+     * It keeps waiting while the connection is lost, since the channel rejoins when the client reconnects.
+     * @throws RealtimeChannelJoinException if [blockUntilSubscribed] is true and the channel stops trying to join before it's subscribed:
+     * it gave up after [Realtime.Config.maxAttempts], was closed, unsubscribed or removed, or the client disconnected
      */
     suspend fun subscribe(blockUntilSubscribed: Boolean = false)
 
@@ -161,6 +164,13 @@ interface RealtimeChannel {
 
     @SupabaseInternal
     fun updateStatus(status: Status)
+
+    /**
+     * Marks the channel as unsubscribed because the client lost its connection. Unlike [updateStatus], it doesn't end a
+     * blocking [subscribe], since the channel rejoins once the client reconnects.
+     */
+    @SupabaseInternal
+    fun connectionLost() = updateStatus(Status.UNSUBSCRIBED)
 
     @SupabaseInternal
     fun scheduleRejoin()
