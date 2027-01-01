@@ -1,5 +1,5 @@
 [versions]
-accompanist-webview = "0.31.1-alpha"
+accompanist-webview = "0.36.0"
 kotlin = "2.4.21"
 accompanist-permissions = "0.37.3"
 ktor = "3.6.2"
