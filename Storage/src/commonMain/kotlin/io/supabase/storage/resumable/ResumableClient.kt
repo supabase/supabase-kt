@@ -109,7 +109,7 @@ internal class ResumableClientImpl(private val storageApi: BucketApi, internal v
     private suspend fun createUpload(channel: suspend (Long) -> ByteReadChannel, source: String, path: String, size: Long, options: UploadOptionBuilder.() -> Unit): ResumableUploadImpl {
         val uploadOptions = UploadOptionBuilder(storageApi.supabaseClient.storage.serializer).apply(options)
         val response = httpClient.post(url) {
-            header("Upload-Metadata", encodeMetadata(createMetadata(path, uploadOptions.contentType)))
+            header("Upload-Metadata", encodeMetadata(createMetadata(path, uploadOptions)))
             bearerAuth(accessTokenOrApiKey())
             header("Upload-Length", size)
             header("Tus-Resumable", TUS_VERSION)
@@ -184,10 +184,11 @@ internal class ResumableClientImpl(private val storageApi: BucketApi, internal v
 
     private fun accessTokenOrApiKey() = storageApi.supabaseClient.pluginManager.getPluginOrNull(Auth)?.currentAccessTokenOrNull() ?: storageApi.supabaseClient.supabaseKey
 
-    private fun createMetadata(path: String, contentType: ContentType? = null): Map<String, String> = buildMap {
+    private fun createMetadata(path: String, options: UploadOptionBuilder): Map<String, String> = buildMap {
         put("bucketName", storageApi.bucketId)
         put("objectName", path)
-        put("contentType", contentType?.toString() ?: ContentType.defaultForFilePath(path).toString())
+        put("contentType", options.contentType?.toString() ?: ContentType.defaultForFilePath(path).toString())
+        options.userMetadata?.let { put("metadata", it.toString()) }
     }
 
     @OptIn(ExperimentalEncodingApi::class)
