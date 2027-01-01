@@ -15,3 +15,13 @@ updates:
       - "jan-tennert"
     assignees:
       - "jan-tennert"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    reviewers:
+      - "jan-tennert"
+    assignees:
+      - "jan-tennert"
