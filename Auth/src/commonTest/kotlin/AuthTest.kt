@@ -1,3 +1,4 @@
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import app.cash.turbine.test
 import io.supabase.SupabaseClient
 import io.supabase.SupabaseClientBuilder
@@ -35,6 +36,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AuthTest {
 
     private val configuration: SupabaseClientBuilder.() -> Unit = {
@@ -166,9 +168,11 @@ class AuthTest {
         runTest {
             val newSession = userSession()
             client = createMockedSupabaseClient(configuration = {
+                coroutineDispatcher = StandardTestDispatcher(testScheduler)
                 install(Auth) {
                     minimalConfig()
                     alwaysAutoRefresh = true
+                    authScope = backgroundScope
                 }
                 defaultLogLevel = LogLevel.DEBUG
             }) {
@@ -192,9 +196,11 @@ class AuthTest {
     fun testAutoRefreshFailureServerErrorValidSession() {
         runTest {
             client = createMockedSupabaseClient(configuration = {
+                coroutineDispatcher = StandardTestDispatcher(testScheduler)
                 install(Auth) {
                     minimalConfig()
                     alwaysAutoRefresh = true
+                    authScope = backgroundScope
                 }
                 defaultLogLevel = LogLevel.DEBUG
             }) {

@@ -8,7 +8,6 @@ import io.ktor.websocket.Frame
 /**
  * Interface for a websocket connection to the Supabase Realtime service.
  */
-@OptIn(ExperimentalSubclassOptIn::class)
 @SubclassOptInRequired(SupabaseInternal::class)
 interface RealtimeWebsocket {
 

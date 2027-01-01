@@ -53,7 +53,7 @@ inline fun <reified Data : Any, Value> PostgrestQueryBuilder.selectSingleValueAs
     channelName: String? = null,
     crossinline filter: PostgrestFilterBuilder.() -> Unit
 ): Flow<Data> = selectSingleValueAsFlow(
-    PrimaryKey(primaryKey.name) { primaryKey.get(it).toString() },
+    PrimaryKey(postgrest.config.propertyConversionMethod.invoke(primaryKey)) { primaryKey.get(it).toString() },
     channelName,
     filter
 )

@@ -105,7 +105,7 @@ internal class ResumableUploadImpl(
     private val startMutex = Mutex()
     private var uploadJob: Job? = null
     private var updateOffset = false //kept across pause and resume, as a failed chunk was already read from the data stream
-    val logger = storageApi.supabaseClient.logger
+    val logger = storageApi.supabaseClient.storage.logger
 
     override suspend fun pause() {
         paused.store(true)

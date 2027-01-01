@@ -120,10 +120,11 @@ import kotlin.time.Duration
             }
         } catch(e: Exception) {
             currentCoroutineContext().ensureActive()
-            logger.w(e) { """
-                Error while trying to connect to realtime websocket. Trying again in ${config.reconnectDelay}
-                URL: $websocketUrl
-                """.trimIndent() }
+            // Not passed as the throwable: Ktor's timeout exceptions have the full URL, and so the API key, in their message
+            logger.w {
+                "Error while trying to connect to realtime websocket. Trying again in ${config.reconnectDelay}\n" +
+                    "URL: $websocketUrl\n${e.stackTraceToString()}".withoutQueryStrings()
+            }
             if(reconnect) {
                 isReconnecting.store(false)
             }
@@ -179,7 +180,7 @@ import kotlin.time.Duration
                             is Frame.Binary -> {
                                 if(config.vsn == RealtimeProtocolVersion.V1) {
                                     logger.w { "Received binary payload, but vsn is 1.0.0; binary frames are only supported in 2.0.0" }
-                                    continue;
+                                    continue
                                 }
                                 val broadcast = frame.readBytes().decodeBinaryPayload()
                                 onBroadcast(broadcast)
