@@ -98,7 +98,7 @@ internal class ResumableUploadImpl(
     private val scope = CoroutineScope(coroutineDispatcher)
     private val config = storageApi.supabaseClient.storage.config.resumable
     private lateinit var dataStream: ByteReadChannel
-    val logger = storageApi.supabaseClient.logger
+    val logger = storageApi.supabaseClient.storage.logger
 
     override suspend fun pause() {
         paused.store(true)

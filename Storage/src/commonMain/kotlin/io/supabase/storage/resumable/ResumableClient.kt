@@ -77,7 +77,7 @@ internal class ResumableClientImpl(private val storageApi: BucketApi, internal v
     private val httpClient = storageApi.supabaseClient.httpClient.httpClient
     private val url = storageApi.supabaseClient.storage.resolveUrl("upload/resumable")
     private val chunkSize = storageApi.supabaseClient.storage.config.resumable.defaultChunkSize
-    val logger = storageApi.supabaseClient.logger
+    val logger = storageApi.supabaseClient.storage.logger
 
     override suspend fun continuePreviousUploads(channelProducer: suspend (source: String, offset: Long) -> ByteReadChannel): List<Deferred<ResumableUpload>> {
         val cachedEntries = cache.entries()
