@@ -1,6 +1,7 @@
 package io.github.jan.supabase.common
 
-
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -8,7 +9,6 @@ import io.github.jan.supabase.common.net.AuthApi
 import io.github.jan.supabase.common.net.Message
 import io.github.jan.supabase.common.net.MessageApi
 import io.github.jan.supabase.realtime.realtime
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.launchIn
@@ -16,18 +16,13 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-expect open class MPViewModel() {
-
-    val coroutineScope: CoroutineScope
-
-}
 class ChatViewModel(
     val supabaseClient: SupabaseClient,
     private val messageApi: MessageApi,
     private val authApi: AuthApi
-) : MPViewModel() {
+) : ViewModel() {
 
-    val sessionStatus = authApi.sessionStatus().stateIn(coroutineScope, SharingStarted.Eagerly, SessionStatus.NotAuthenticated(false))
+    val sessionStatus = authApi.sessionStatus().stateIn(viewModelScope, SharingStarted.Eagerly, SessionStatus.NotAuthenticated(false))
     val alert = MutableStateFlow<String?>(null)
     val messages = MutableStateFlow<List<Message>>(emptyList())
     val passwordReset = MutableStateFlow<Boolean>(false)
@@ -35,7 +30,7 @@ class ChatViewModel(
     //Auth
 
     fun signUp(email: String, password: String) {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 authApi.signUp(email, password)
             }.onSuccess {
@@ -47,7 +42,7 @@ class ChatViewModel(
     }
 
     fun login(email: String, password: String) {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 authApi.signIn(email, password)
             }.onFailure {
@@ -58,7 +53,7 @@ class ChatViewModel(
     }
 
     fun loginWithGoogle() {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 authApi.signInWithGoogle()
             }
@@ -66,7 +61,7 @@ class ChatViewModel(
     }
 
     fun loginWithOTP(email: String, code: String, reset: Boolean) {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 authApi.verifyOtp(email, code)
             }.onSuccess {
@@ -78,7 +73,7 @@ class ChatViewModel(
     }
 
     fun resetPassword(email: String) {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 authApi.resetPassword(email)
             }
@@ -86,7 +81,7 @@ class ChatViewModel(
     }
 
     fun changePassword(password: String) {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 authApi.changePassword(password)
             }.onSuccess {
@@ -102,7 +97,7 @@ class ChatViewModel(
     }
 
     fun logout() {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 authApi.signOut()
                 messages.value = emptyList()
@@ -112,13 +107,13 @@ class ChatViewModel(
 
     //Realtime
     fun retrieveMessages() {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 messageApi.retrieveMessages()
                     .onEach {
                         messages.value = it
                     }
-                    .launchIn(coroutineScope)
+                    .launchIn(viewModelScope)
             }.onFailure {
                 Logger.e(it) { "Error while retrieving messages" }
             }
@@ -127,7 +122,7 @@ class ChatViewModel(
 
     //Interacting with the message api
     fun createMessage(message: String) {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 messageApi.createMessage(message)
             }.onFailure {
@@ -137,7 +132,7 @@ class ChatViewModel(
     }
 
     fun deleteMessage(id: Int) {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 messageApi.deleteMessage(id)
             }.onFailure {
@@ -147,7 +142,7 @@ class ChatViewModel(
     }
 
     fun disconnectFromRealtime() {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 supabaseClient.realtime.removeAllChannels()
             }

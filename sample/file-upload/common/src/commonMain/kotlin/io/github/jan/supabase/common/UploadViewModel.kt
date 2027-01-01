@@ -1,6 +1,8 @@
 package io.github.jan.supabase.common
 
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.collections.AtomicMutableMap
 import io.github.jan.supabase.storage.UploadStatus
@@ -8,23 +10,16 @@ import io.github.jan.supabase.storage.resumable.Fingerprint
 import io.github.jan.supabase.storage.resumable.ResumableClient
 import io.github.jan.supabase.storage.resumable.ResumableUpload
 import io.github.vinceglb.filekit.core.PlatformFile
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
-expect open class MPViewModel() {
-
-    val coroutineScope: CoroutineScope
-
-}
-
 @OptIn(SupabaseInternal::class)
 class UploadViewModel(
     private val resumableClient: ResumableClient,
-) : MPViewModel() {
+) : ViewModel() {
 
     val uploadItems = MutableStateFlow<List<UploadState>>(emptyList())
     private val uploads = AtomicMutableMap<Fingerprint, ResumableUpload>()
@@ -35,7 +30,7 @@ class UploadViewModel(
             return
         }
         uploadItems.value += UploadState.Loading(fingerprint)
-        coroutineScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO) {
             kotlin.runCatching {
                 val upload = resumableClient.createOrContinueUpload(
                     file.dataProducer,
@@ -55,7 +50,7 @@ class UploadViewModel(
                             if (state.fingerprint == it.fingerprint) UploadState.Loaded(it.fingerprint, it) else state
                         }
                     }
-                    .launchIn(coroutineScope)
+                    .launchIn(viewModelScope)
             }.onFailure {
                 uploadItems.value = uploadItems.value.filter { state -> state.fingerprint != fingerprint }
                 it.printStackTrace()
@@ -65,7 +60,7 @@ class UploadViewModel(
 
     @OptIn(ExperimentalComposeUiApi::class)
     fun queueUploadFromURIs(paths: List<String>) {
-        coroutineScope.launch(Dispatchers.Default) {
+        viewModelScope.launch(Dispatchers.Default) {
             parseFileTreeFromURIs(paths).forEach { file ->
                 queueUpload(file, file.name)
             }
@@ -73,7 +68,7 @@ class UploadViewModel(
     }
 
     fun queueUploadFromPath(path: String) {
-        coroutineScope.launch(Dispatchers.Default) {
+        viewModelScope.launch(Dispatchers.Default) {
             parseFileTreeFromPath(path).forEach { file ->
                 queueUpload(file, file.name)
             }
@@ -81,7 +76,7 @@ class UploadViewModel(
     }
 
     fun startUploading(fingerprint: Fingerprint) {
-        coroutineScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO) {
             kotlin.runCatching {
                 val upload = uploads[fingerprint] ?: error("Upload not found")
                 upload.startOrResumeUploading()
@@ -92,13 +87,13 @@ class UploadViewModel(
     }
 
     fun pauseUpload(fingerprint: Fingerprint) {
-        coroutineScope.launch(Dispatchers.Default) {
+        viewModelScope.launch(Dispatchers.Default) {
             uploads[fingerprint]?.pause()
         }
     }
 
     fun cancelUpload(fingerprint: Fingerprint) {
-        coroutineScope.launch(Dispatchers.Default) {
+        viewModelScope.launch(Dispatchers.Default) {
             uploads[fingerprint]?.cancel()
             uploads.remove(fingerprint)
             uploadItems.value = uploadItems.value.filter { it.fingerprint != fingerprint }
@@ -106,7 +101,7 @@ class UploadViewModel(
     }
 
     fun cancelAll(fingerprints: List<Fingerprint>) {
-        coroutineScope.launch(Dispatchers.Default) {
+        viewModelScope.launch(Dispatchers.Default) {
             uploadItems.value.forEach {
                 if(it.fingerprint in fingerprints) {
                     uploads[it.fingerprint]?.cancel()
@@ -129,7 +124,7 @@ class UploadViewModel(
     }
 
     fun loadPreviousUploads() {
-        coroutineScope.launch {
+        viewModelScope.launch {
             kotlin.runCatching {
                 resumableClient.continuePreviousPlatformUploads().map {
                     it.await()
@@ -148,7 +143,7 @@ class UploadViewModel(
                                 ) else state
                             }
                         }
-                        .launchIn(coroutineScope)
+                        .launchIn(viewModelScope)
                 }
             }.onFailure {
                 it.printStackTrace()

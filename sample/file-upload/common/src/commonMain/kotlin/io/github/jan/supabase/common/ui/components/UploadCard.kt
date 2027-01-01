@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +47,6 @@ fun fileIcon(extension: String): ImageVector {
 
 val defaultIconSize = 24.0.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UploadCard(
     state: ResumableUploadState,
@@ -76,9 +74,9 @@ fun UploadCard(
                     state.status is UploadStatus.Progress && !state.paused -> {
                         IconButton(onClick = { pause() }) {
                             CircularProgressIndicator(
-                                state.progress,
+                                progress = { state.progress },
+                                modifier = Modifier.size(defaultIconSize),
                                 color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.size(defaultIconSize)
                             )
                         }
                     }
